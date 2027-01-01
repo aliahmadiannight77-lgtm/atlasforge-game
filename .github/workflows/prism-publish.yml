@@ -1,0 +1,50 @@
+name: Publish verified v1.0.1 assets
+on:
+  push:
+    branches: ["release-staging/v1.0.1"]
+    paths: ["release-staging/manifest.json"]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reassemble and verify release bytes
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,pathlib,re,shutil
+          root=pathlib.Path('release-staging')
+          m=json.loads((root/'manifest.json').read_text())
+          assert m['tag']=='v1.0.1'
+          assert re.fullmatch('[0-9a-f]{40}',m['commit'])
+          allowed={'AtlasForge-Prism-Windows-x64.exe':'windows','AtlasForge-Prism-Android.apk':'android'}
+          assert set(x['name'] for x in m['artifacts'])==set(allowed)
+          out=pathlib.Path('dist-release');out.mkdir()
+          for asset in m['artifacts']:
+              name=asset['name']
+              assert re.fullmatch('[0-9a-f]{64}',asset['sha256'])
+              parts=asset['parts']
+              assert parts==[f"{allowed[name]}.part{i:03d}" for i in range(len(parts))]
+              with (out/name).open('wb') as dst:
+                  for part in parts:
+                      with (root/part).open('rb') as src:shutil.copyfileobj(src,dst)
+              h=hashlib.sha256()
+              with (out/name).open('rb') as f:
+                  for chunk in iter(lambda:f.read(1024*1024),b''):h.update(chunk)
+              assert h.hexdigest()==asset['sha256'],name
+              assert (out/name).stat().st_size==asset['bytes'],name
+              print(h.hexdigest(),name)
+          (out/'SHA256SUMS.txt').write_text(''.join(f"{x['sha256']}  {x['name']}\n" for x in m['artifacts']))
+          PY
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          target=$(jq -er .commit release-staging/manifest.json)
+          gh release create v1.0.1 --target "$target" --title "Operation Prism 1.0.1" --notes "Independent installable Windows desktop app with a bundled renderer and local saves, signed Android upgrade, and Web update. Repaired bridge ramps, roads, tunnels, mixed forest placement and collisions, harbor access, player scale, click-to-look, E interactions, fictional scenic rides and a 36-minute day/night cycle. Windows setup is unsigned and interactive; Android uses the same signing certificate as 1.0.0. The desktop host/packaging and Android signature were verified; actual native Windows installation and Android device execution have not been tested." dist-release/AtlasForge-Prism-Windows-x64.exe dist-release/AtlasForge-Prism-Android.apk dist-release/SHA256SUMS.txt
+          gh release view v1.0.1 --json url,tagName,assets
