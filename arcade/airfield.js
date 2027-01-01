@@ -181,5 +181,5 @@ export function createAirfield(T,sharedModels) {
  ];
  function aim(camera,index){const v=views[index];camera.position.copy(group.position).add(new T.Vector3(...v.position));camera.lookAt(group.position.clone().add(new T.Vector3(...v.look)))}
  function status(){return {loaded,failed,slots:slots.length,unique:new Set(slots.map(s=>s.id)).size,footprint:539*490,museumSheds:museumSheds.pavilions.length,museumStaticArt:museumSheds.holders.length,museumStaticArtReady:museumSheds.holders.filter(h=>h.children.length>0).length,walkBounds:{minX:-698,maxX:-159,minZ:-668,maxZ:-178,visitorEntry:[-167,-215]},manifest}}
- return {group,load,aim,status,views,setNight,walkColliders:museumSheds.colliders,walkBounds:{minX:-698,maxX:-159,minZ:-668,maxZ:-178,visitorEntry:[-167,-215]}};
+ return {scenes,group,load,aim,status,views,setNight,walkColliders:museumSheds.colliders,walkBounds:{minX:-698,maxX:-159,minZ:-668,maxZ:-178,visitorEntry:[-167,-215]}};
 }

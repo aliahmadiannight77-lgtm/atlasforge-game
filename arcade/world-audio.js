@@ -41,7 +41,7 @@ export function createWorldAudio(){
  function update(dt,{zone:newZone='city',moving=false,running=false,weather:wx='clear',rainAmount=0,night=false}={}){
   if(!context||!active)return;dt=clamp(dt,0,.1);elapsed+=dt;
   if(newZone!==zone){zone=newZone;cue()}weather=wx;
-  const indoor=zone==='gallery'||zone==='tunnel-inside',seaside=['marina','coast','bridge'].includes(zone),forest=zone==='forest',urban=zone==='city'||zone==='airfield';
+  const indoor=zone==='gallery'||zone==='tunnel-inside',seaside=['marina','coast','bridge','dhow','carrier','museum'].includes(zone),forest=zone==='forest',urban=['city','airfield','depot','aurora','helio','delta'].includes(zone);
   let r=Number.isFinite(rainAmount)?rainAmount:weather==='rain'?1:0;if(weather==='rain')r=Math.max(r,.35);
   if(elapsed-lastMix>.12){lastMix=elapsed;gain(wind,indoor?.006:forest?.043:.025+(r*.018));gain(surf,seaside?.055+Math.sin(elapsed*.67)*.018:0);gain(rain,indoor?r*.014:r*.09);gain(city,urban?.032:0);gain(room,indoor?.026:0);}
   if(moving){footClock-=dt;if(footClock<=0){footstep(forest?'forest':zone==='bridge'?'bridge':indoor?'interior':'paved',running,steps%2?1:-1);footClock=running?.285:.49}}else footClock=0;

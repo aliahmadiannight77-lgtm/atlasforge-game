@@ -1,7 +1,9 @@
+import {createEast} from "./east.js";
+import {createLift} from './bay.js';
 // Fictional landscape art for Operation Prism. Civil bridges, forests and a
 // scenic road tunnel; underground fantasy city is an astronomy art exhibit.
 // All dimensions are arbitrary game units, not engineering plans.
-export function createLandscape(T,models){
+export function createLandscape(T,models,modelObject){
  const outdoors=new T.Group(),cavern=new T.Group();outdoors.visible=cavern.visible=false;
  const mats=new Map(),rng=(()=>{let s=2181;return()=>((s=(1664525*s+1013904223)>>>0)/4294967296)})();
  const mat=(c,r=.83,m=.03)=>{let k=[c,r,m].join('/');if(!mats.has(k))mats.set(k,new T.MeshStandardMaterial({color:c,roughness:r,metalness:m}));return mats.get(k)};
@@ -39,23 +41,46 @@ export function createLandscape(T,models){
  // catenary-like decorative cables, divided deck and pedestrian light strips.
  const bridge=new T.Group();bridge.name='Prism suspension bridge';outdoors.add(bridge);
  const zBridge=380,left=174,right=1012,deckY=20,tw=20;
- box(bridge,(left+right)/2,deckY-1.3,zBridge,right-left,2.6,tw,road);
+ const lift=createLift(),span=new T.Group(),gates=[],signal=glow(0x60ffab);
+ bridge.add(span);
+ for(const [left,right,part] of [[174,473,bridge],[473,713,span],[713,1012,bridge]]){
+ box(part,(left+right)/2,deckY-1.3,zBridge,right-left,2.6,tw,road);
  // Decorative paneling, textured sidewalks and contrasting pedestrian edge bands.
  for(const q of [-1,1]){
-  box(bridge,(left+right)/2,deckY+.07,zBridge+q*8.65,right-left,.14,2.5,0xaeb5b2);
-  for(const offset of [7.25,9.88])box(bridge,(left+right)/2,deckY+.13,zBridge+q*offset,right-left,.035,.13,0xf4e4bc);
-  box(bridge,(left+right)/2,deckY-1.3,zBridge+q*9.99,right-left,.18,.14,0x93abb0);
-  box(bridge,(left+right)/2,deckY+.64,zBridge+q*9.88,right-left,.09,.11,steel)
+  box(part,(left+right)/2,deckY+.07,zBridge+q*8.65,right-left,.14,2.5,0xaeb5b2);
+  for(const offset of [7.25,9.88])box(part,(left+right)/2,deckY+.13,zBridge+q*offset,right-left,.035,.13,0xf4e4bc);
+  box(part,(left+right)/2,deckY-1.3,zBridge+q*9.99,right-left,.18,.14,0x93abb0);
+  box(part,(left+right)/2,deckY+.64,zBridge+q*9.88,right-left,.09,.11,steel)
  }
- for(let x=left+6;x<right-6;x+=15){batchBox(bridge,x,deckY+.75,zBridge-9.88,.14,1.45,.14,iron);batchBox(bridge,x,deckY+.75,zBridge+9.88,.14,1.45,.14,iron)}
- for(let x=left+25;x<right-12;x+=32){roadLamp(bridge,x,deckY,zBridge-8.9,1);roadLamp(bridge,x+8,deckY,zBridge+8.9,-1)}
+ for(let x=left+6;x<right-6;x+=15){batchBox(part,x,deckY+.75,zBridge-9.88,.14,1.45,.14,iron);batchBox(part,x,deckY+.75,zBridge+9.88,.14,1.45,.14,iron)}
+ for(let x=left+25;x<right-12;x+=32){roadLamp(part,x,deckY,zBridge-8.9,1);roadLamp(part,x+8,deckY,zBridge+8.9,-1)}
  // Alternating lane arrows and fine deck division purely as scene markings.
  for(let x=left+20;x<right-10;x+=35)for(const q of [-1,1]){
-  batchBox(bridge,x,deckY+.018,zBridge+q*3.35,8,.035,.15,mat(0xcad1cc));
+  batchBox(part,x,deckY+.018,zBridge+q*3.35,8,.035,.15,mat(0xcad1cc));
  }
- for(let x=left+29;x<right-20;x+=42)for(const q of [-1,1])batchBox(bridge,x,deckY-2.05,zBridge+q*8.8,.45,.55,1.9,steel);
- for(const lane of [-10,10]){box(bridge,(left+right)/2,deckY+.15,zBridge+lane,right-left,.35,.56,0xacb9b3);box(bridge,(left+right)/2,deckY+1.5,zBridge+lane,right-left,.16,.22,steel)}
- for(let i=left+10;i<right;i+=19){box(bridge,i,deckY+.06,zBridge,10,.05,.28,0xe3d8b2);for(const q of [-1,1]){box(bridge,i,deckY+.75,zBridge+q*9.9,.22,1.5,.22,iron);box(bridge,i,deckY+1.51,zBridge+q*9.9,1.0,.12,.35,streetLampMaterial)}}
+ for(let x=left+29;x<right-20;x+=42)for(const q of [-1,1])batchBox(part,x,deckY-2.05,zBridge+q*8.8,.45,.55,1.9,steel);
+ for(const lane of [-10,10]){box(part,(left+right)/2,deckY+.15,zBridge+lane,right-left,.35,.56,0xacb9b3);box(part,(left+right)/2,deckY+1.5,zBridge+lane,right-left,.16,.22,steel)}
+ for(let i=left+10;i<right;i+=19){box(part,i,deckY+.06,zBridge,10,.05,.28,0xe3d8b2);for(const q of [-1,1]){box(part,i,deckY+.75,zBridge+q*9.9,.22,1.5,.22,iron);box(part,i,deckY+1.51,zBridge+q*9.9,1.0,.12,.35,streetLampMaterial)}}
+ }
+ for(const x of [465,721]){
+  const gate=new T.Group();gate.position.set(x,21,370);bridge.add(gate);gates.push(gate);
+  for(let j=0;j<20;j++)box(gate,0,0,j+.5,.35,.48,1,j%2?0xe43c28:0xffeed7);
+  for(const z of [367,393]){
+   box(bridge,x,68,z,6,140,5,steel);
+   box(bridge,x,131,z,6.2,4,5.2,0xffae43);
+   box(bridge,x,26,z,6.3,3,5.3,signal)
+  }
+  box(bridge,x,138,380,7,5,32,steel);
+  for(const q of [-1,1])beam(bridge,[x,132,380+q*13],[x<593?375:811,73,380+q*12],.8,0xadc7ce)
+ }
+ function animateLift(boat,dt){
+  const {height,gate}=lift.tick(boat,dt);
+  const moving=span.position.y!==height||gates[0].rotation.x!==(gate-1)*Math.PI/2;
+  span.position.y=height;
+  for(const g of gates)g.rotation.x=(gate-1)*Math.PI/2;
+  signal.color.set(gate?0xff3626:0x60ffab);return moving;
+ }
+ animateLift(null,0);
  const towers=[375,811];
  for(const x of towers){for(const q of [-1,1]){box(bridge,x,35,zBridge+q*12,8,73,7,steel);box(bridge,x,5,zBridge+q*12,11,10,11,0x829b9b);box(bridge,x,72,zBridge+q*12,9,3,8,0xb4c5c0);box(bridge,x,74,zBridge+q*12,2,.4,2,streetLampMaterial)}
   for(const y of [36,59,70]){box(bridge,x,y,zBridge,7,3,26,steel);box(bridge,x+.1,y+.95,zBridge,7.2,.32,26.3,0xa7b4b4)}
@@ -63,8 +88,8 @@ export function createLandscape(T,models){
   for(const q of [-1,1])beam(bridge,[x,36,zBridge+q*11],[x,58,zBridge-q*11],.65,0x7fa2aa);
  }
  for(const q of [-1,1]){const z=zBridge+q*11;const pts=[];for(let i=0;i<=100;i++){const x=left+(right-left)*i/100;let y;if(x<towers[0]){let t=(x-left)/(towers[0]-left);y=23+50*t*t}else if(x>towers[1]){let t=(right-x)/(right-towers[1]);y=23+50*t*t}else {const t=(x-towers[0])/(towers[1]-towers[0]);y=31+42*(2*t-1)**2}pts.push([x,y,z])}
-  curve(bridge,pts,.56,0x9dbac0,130);
-  for(let x=left+18;x<right-10;x+=18){let y;if(x<towers[0])y=23+50*((x-left)/(towers[0]-left))**2;else if(x>towers[1])y=23+50*((right-x)/(right-towers[1]))**2;else y=31+42*(2*(x-towers[0])/(towers[1]-towers[0])-1)**2;beam(bridge,[x,deckY,zBridge+q*9.7],[x,y,z],.11,0x8ba9ae,5)}
+  for(const side of [-1,1])curve(bridge,pts.filter(p=>(p[0]-593)*side>=125),.56,0x9dbac0,65);
+  for(let x=left+18;x<right-10;x+=18){if(Math.abs(x-593)<128)continue;let y;if(x<towers[0])y=23+50*((x-left)/(towers[0]-left))**2;else if(x>towers[1])y=23+50*((right-x)/(right-towers[1]))**2;else y=31+42*(2*(x-towers[0])/(towers[1]-towers[0])-1)**2;beam(bridge,[x,deckY,zBridge+q*9.7],[x,y,z],.11,0x8ba9ae,5)}
  }
  const rampStart=73,rampEnd=1100;
  const ease=t=>t*t*(3-2*t);
@@ -332,5 +357,6 @@ export function createLandscape(T,models){
  flushBatches();
 
  function status(){return {trees:count,mountains:4,bridge:true,tunnel:true,buildings,sculptures:0,shrubs:shrubCount,woodlandTiles:woodlandTileGroups.size,woodlandBatches:woodlandBatchCount,exhibitsReady,exhibitsFailed,views:views.length,walking:!!walk}}
- return {outdoors,cavern,views,aim,status,beginWalk,turn,walkStep,stopWalk,load:loadExhibits,setNight,groundHeight,surfaceHeight:groundHeight,roadPaths,isTunnel,bridgeHeight,walkColliders,galleryColliders,walkable,galleryPortal,galleryEntrance:galleryPortal};
+ const east=createEast(T,{outdoors,box,slab,batchBox,mat,glow,panel,roadLamp,walkColliders,meadowMap,road,modelObject});flushBatches();
+ return {east,lift,animateLift,outdoors,cavern,views,aim,status,beginWalk,turn,walkStep,stopWalk,load:loadExhibits,setNight,groundHeight,surfaceHeight:groundHeight,roadPaths,isTunnel,bridgeHeight,walkColliders,galleryColliders,walkable,galleryPortal,galleryEntrance:galleryPortal};
 }

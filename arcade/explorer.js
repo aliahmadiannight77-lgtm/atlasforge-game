@@ -1,3 +1,4 @@
+import {eastSurface} from './east.js';
 // First-person scenic pedestrian exploration. No weapon or vehicle controls.
 export const PLAYER_EYE_HEIGHT=1.63, PLAYER_RADIUS=.26;
 const WALK_SPEED=4.0,RUN_SPEED=8.0,MAX_STEP=.36,MAX_SLOPE=1.15;
@@ -46,6 +47,11 @@ export function createExplorer(T,camera,onZone){
  }
  const left=makeArm(-1),right=makeArm(1);
  const places={
+  depot:{label:'پارکینگ و پرواز',p:[1146,.08,550],yaw:Math.PI},
+  aurora:{label:'نیروگاه اتمی',p:[1130,.08,795],yaw:Math.PI},
+  helio:{label:'مزرعه خورشیدی',p:[1400,.08,795],yaw:Math.PI},
+  delta:{label:'نیروگاه سیکل ترکیبی',p:[1670,.08,795],yaw:Math.PI},
+
   city:{label:'شهر Prism',p:[0,0,84],yaw:Math.PI},
   airfield:{label:'بازدید Northwind',p:[-163,0,-209],yaw:-Math.PI*.63},
   marina:{label:'بندر شهر',p:[145,0,100],yaw:Math.PI*.35},
@@ -70,7 +76,7 @@ export function createExplorer(T,camera,onZone){
   landscape=api||{};landCollide=createCollisionIndex(landscape.walkColliders||[]);galleryCollide=Array.isArray(landscape.galleryColliders)?createCollisionIndex(landscape.galleryColliders):null;
   if(enabled&&!isFree(x,z)){relocate();updateCamera()}
  }
- function setCoast(surface,blocked,scenicRide=null){rideApi=scenicRide;coastSurface=typeof surface==='function'?surface:null;coastBlocked=typeof blocked==='function'?blocked:null;if(enabled&&!isFree(x,z)){relocate();updateCamera()}}
+ function setCoast(surface,blocked,scenicRide=null){rideApi=scenicRide;if(rideApi){rideApi.free=isFree;rideApi.surface=surface;}coastSurface=typeof surface==='function'?surface:null;coastBlocked=typeof blocked==='function'?blocked:null;if(enabled&&!isFree(x,z)){relocate();updateCamera()}}
  function bridge(X,Z){
   if(Math.abs(Z-380)>9.3||X<73||X>1100)return null;
   const h=terrain?.(X,Z);
@@ -82,6 +88,7 @@ export function createExplorer(T,camera,onZone){
  function isTunnel(X,Z){return landscape.isTunnel?.(X,Z)??(Math.abs(Z-355)<=7.6&&X>=-655&&X<=-203)}
  function surface(X,Z){
   if(zone==='gallery')return -120+.025;
+  const east=eastSurface(X,Z);if(east!==null)return east;
   const bridgeY=bridge(X,Z);if(bridgeY!==null)return bridgeY;
   const c=coastSurface?.(X,Z);if(finite(c))return publicLand(X,Z)?Math.max(c,terrain?.(X,Z)??0):c;
   if(isTunnel(X,Z))return .08;
@@ -101,10 +108,11 @@ export function createExplorer(T,camera,onZone){
    if(X<-529+PLAYER_RADIUS||X>-331-PLAYER_RADIUS||Z<264+PLAYER_RADIUS||Z>447-PLAYER_RADIUS)return false;
    return !(galleryCollide||galleryFallback)(X,Z,h)
   }
+  if(rideApi?.occupied?.(X,Z)||rideApi?.blocked?.(X,Z))return false;
   const onBridge=bridge(X,Z)!==null, onCoast=finite(coastSurface?.(X,Z));
   if(landscape.walkable?.(X,Z,zone)===false&&!onCoast)return false;
   if(onCoast&&!onBridge)return !coastBlocked?.(X,Z,PLAYER_RADIUS)&&(!publicLand(X,Z)||(!cityCollide(X,Z,h)&&!landCollide(X,Z,h)));
-  if(onBridge)return true;
+  if(onBridge)return !rideApi?.lift?.blocked(X,Z)&&!([375,811].some(p=>Math.abs(p-X)<4.3)&&Math.abs(Z-380)>8.2);
   if(isTunnel(X,Z))return true;
   return !cityCollide(X,Z,h)&&!landCollide(X,Z,h)
  }
@@ -119,6 +127,10 @@ export function createExplorer(T,camera,onZone){
    const [tx,ty,tz]=ridePose.target,[cx,cy,cz]=ridePose.camera;
    const horizontal=Math.hypot(cx-tx,cz-tz),vertical=cy-ty,radius=Math.hypot(horizontal,vertical)*rideZoom;
    const elevation=rideTopDown?1.52:clamp(Math.atan2(vertical,horizontal)+rideOrbitElevation,.07,1.52),heading=ridePose.yaw+rideOrbitYaw;
+   if(ridePose.vehicle&&rideZoom<.6&&!rideTopDown){
+    camera.position.set(tx,ty+(ridePose.air?3:1),tz);
+    camera.lookAt(tx+Math.sin(heading),camera.position.y+Math.sin(rideOrbitElevation),tz+Math.cos(heading));return
+   }
    camera.position.set(tx-Math.sin(heading)*Math.cos(elevation)*radius,ty+Math.sin(elevation)*radius,tz-Math.cos(heading)*Math.cos(elevation)*radius);
    // Slight aft framing only in chase view keeps the visual foam visible;
    // freely orbited views still look at the artwork center.
@@ -175,7 +187,7 @@ export function createExplorer(T,camera,onZone){
   const side=Number(keys.has('d')||keys.has('arrowright'))-Number(keys.has('a')||keys.has('arrowleft'));
   if(riding){
    const pose=rideApi?.step?.(riding,forward,side,dt);if(!pose)return false;
-   const changed=!ridePose||Math.abs(pose.x-x)+Math.abs(pose.z-z)+Math.abs(unitYaw(pose.yaw-yaw))>.0001||pose.motion!==ridePose.motion||pose.canExit!==ridePose.canExit||pose.wakeParticles>0||((ridePose.wakeParticles??0)!==(pose.wakeParticles??0));
+   const changed=!ridePose||pose.y!==ridePose.y||Math.abs(pose.x-x)+Math.abs(pose.z-z)+Math.abs(unitYaw(pose.yaw-yaw))>.0001||pose.motion!==ridePose.motion||pose.canExit!==ridePose.canExit||pose.wakeParticles>0||((ridePose.wakeParticles??0)!==(pose.wakeParticles??0));
    ridePose=pose;x=pose.x;z=pose.z;ground=eyeGround=pose.y;yaw=targetYaw=unitYaw(pose.yaw);pitch=targetPitch=pose.pitch??-.55;
    if(changed)updateCamera();return changed
   }
@@ -213,7 +225,7 @@ export function createExplorer(T,camera,onZone){
  }
  function nearbyAction(){
   if(!enabled)return null;
-  if(riding)return {type:'ride-exit',label:ridePose?.canExit?'پیاده شدن از بازدید':ridePose?.parked?'حرکت را متوقف کنید':'به نشان بازگشت برگردید',disabled:!ridePose?.canExit};
+  if(riding)return {type:'ride-exit',label:ridePose?.canExit?'پیاده شدن از بازدید':ridePose?.vehicle?'برای خروج توقف کنید':ridePose?.parked?'حرکت را متوقف کنید':'به نشان بازگشت برگردید',disabled:!ridePose?.canExit};
   const gallery=galleryAction();if(gallery)return gallery;
   if(zone!=='gallery'){
    const id=rideApi?.near?.(x,z);if(id!=null)return {type:'ride-board',id,label:'سوار شدن برای بازدید'}
@@ -273,11 +285,12 @@ export function createExplorer(T,camera,onZone){
   function rideToggle(){if(active()&&toggleRide()){release();onChange()}}
   function rideReset(){if(active()&&resetRideView()){release();onChange()}}
   function rideTop(){if(active()&&toggleRideTop()){release();onChange()}}
+  function touchZoom(e){if(active()&&zoomRide(e.detail))onChange()}
   function wheel(e){if(active()&&riding&&zoomRide(e.deltaY)){e.preventDefault();onChange()}}
   canvas.addEventListener('wheel',wheel,{passive:false});canvas.addEventListener('pointerdown',down);canvas.addEventListener('pointermove',move);canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);canvas.addEventListener('lostpointercapture',up);
   doc.addEventListener('pointerlockchange',signal);doc.addEventListener('pointerlockerror',signal);doc.addEventListener('keydown',keyDown,true);
-  doc.addEventListener('prism:look-toggle',toggle);doc.addEventListener('prism:look-release',release);doc.addEventListener('prism:explore-interact',action);doc.addEventListener('prism:ride-toggle',rideToggle);doc.addEventListener('prism:ride-reset-view',rideReset);doc.addEventListener('prism:ride-top-view',rideTop);win.addEventListener('blur',release);signal();
-  unbindControls=()=>{release();canvas.removeEventListener('wheel',wheel);canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);canvas.removeEventListener('pointerup',up);canvas.removeEventListener('pointercancel',up);canvas.removeEventListener('lostpointercapture',up);doc.removeEventListener('pointerlockchange',signal);doc.removeEventListener('pointerlockerror',signal);doc.removeEventListener('keydown',keyDown,true);doc.removeEventListener('prism:look-toggle',toggle);doc.removeEventListener('prism:look-release',release);doc.removeEventListener('prism:explore-interact',action);doc.removeEventListener('prism:ride-toggle',rideToggle);doc.removeEventListener('prism:ride-reset-view',rideReset);doc.removeEventListener('prism:ride-top-view',rideTop);win.removeEventListener('blur',release)};
+  doc.addEventListener('prism:look-toggle',toggle);doc.addEventListener('prism:look-release',release);doc.addEventListener('prism:explore-interact',action);doc.addEventListener('prism:ride-toggle',rideToggle);doc.addEventListener('prism:ride-reset-view',rideReset);doc.addEventListener('prism:ride-zoom',touchZoom);doc.addEventListener('prism:ride-top-view',rideTop);win.addEventListener('blur',release);signal();
+  unbindControls=()=>{release();canvas.removeEventListener('wheel',wheel);canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);canvas.removeEventListener('pointerup',up);canvas.removeEventListener('pointercancel',up);canvas.removeEventListener('lostpointercapture',up);doc.removeEventListener('pointerlockchange',signal);doc.removeEventListener('pointerlockerror',signal);doc.removeEventListener('keydown',keyDown,true);doc.removeEventListener('prism:look-toggle',toggle);doc.removeEventListener('prism:look-release',release);doc.removeEventListener('prism:explore-interact',action);doc.removeEventListener('prism:ride-toggle',rideToggle);doc.removeEventListener('prism:ride-reset-view',rideReset);doc.removeEventListener('prism:ride-zoom',touchZoom);doc.removeEventListener('prism:ride-top-view',rideTop);win.removeEventListener('blur',release)};
   return unbindControls
  }
  const status=()=>({enabled,zone,position:[x,ground,z],yaw,pitch,nearbyAction:nearbyAction(),riding,ride:riding?{...ridePose,viewCamera:camera.position.toArray(),orbitYaw:rideOrbitYaw,orbitElevation:rideOrbitElevation,zoom:rideZoom,topDown:rideTopDown}:null,savePosition:riding&&rideReturn?[rideReturn.x,rideReturn.y,rideReturn.z]:null,saveYaw:riding&&rideReturn?rideReturn.yaw:null,savePitch:riding&&rideReturn?rideReturn.pitch:null});

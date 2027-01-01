@@ -1,3 +1,4 @@
+import {navigable} from './bay.js';
 // Northwind Bay: original fictional maritime scenery, static art displays only.
 // No naval combat, positioning logic, real berthing engineering or weapons operation.
 import {createScenicWake} from './scenic-wake.js';
@@ -134,7 +135,14 @@ export function createCoast(T,sharedModels) {
  function rideStep(id,forward,side,dt){const r=rides.get(id);if(!r||activeRide!==id)return null;
   dt=Math.max(0,Math.min(.09,Number(dt)||0));forward=Math.max(-1,Math.min(1,Number(forward)||0));side=Math.max(-1,Math.min(1,Number(side)||0));
   const oldX=r.x,oldZ=r.z;
-  if(r.motion){r.heading=(r.heading-side*dt*1.05+Math.PI*4)%(Math.PI*2);r.x=Math.max(315,Math.min(690,r.x+Math.sin(r.heading)*forward*32*dt));r.z=Math.max(-240,Math.min(240,r.z+Math.cos(r.heading)*forward*32*dt));
+  if(r.motion){
+   const free=(x,z,h)=>navigable(x+105,z,h,r.size,scenicRide.lift?.open(),shore);
+   const heading=r.heading-side*dt*1.05;
+   if(free(r.x,r.z,heading))r.heading=heading;
+   const x=r.x+Math.sin(r.heading)*forward*32*dt,z=r.z+Math.cos(r.heading)*forward*32*dt;
+   if(free(x,z,r.heading)){r.x=x;r.z=z}
+   else if(free(x,r.z,r.heading))r.x=x;
+   else if(free(r.x,z,r.heading))r.z=z;
    r.holder.position.set(r.x,r.home.position.y,r.z);r.holder.rotation.y=r.artYaw+r.heading;
   }
   scenicWake.update(dt,r,oldX,oldZ);markerMat.color.set(poseStatus(r).parked?0x9affc4:0xffd26e);return ridePose(r);
@@ -143,7 +151,21 @@ export function createCoast(T,sharedModels) {
   r.holder.position.copy(r.home.position);r.holder.rotation.copy(r.home.rotation);r.home=null;r.motion=false;activeRide=null;returnMarker.visible=false;scenicWake.clear();
   const {x,z,yaw}=r.exit;return {id:r.id,label:r.label,x,z,y:walkSurface(x,z)??0,yaw};
  }
- const scenicRide={near:rideNear,board:rideBoard,step:rideStep,toggle:rideToggle,exit:rideExit,status:id=>id===activeRide?ridePose(rides.get(id)):null,label:id=>rides.get(id)?.label??'',active:()=>activeRide};
+ function shore(X,Z,r){
+  const x=X-105;
+  return walkRects.some(d=>Math.abs(x-d.x)<d.w/2+r&&Math.abs(Z-d.z)<d.d/2+r)||
+   exhibits.some(e=>Math.abs(x-e.x)<e.size*.16+r&&Math.abs(Z-e.z)<e.size/2+r)||
+   moored.some(b=>b.g!==rides.get(activeRide)?.holder&&Math.abs(x-b.x)<b.w+r&&Math.abs(Z-b.z)<b.d+r)
+ }
+ const moored=[];
+ const buoys=new T.InstancedMesh(new T.CylinderGeometry(1,2,5,8),new T.MeshBasicMaterial({color:0xff7829}),300);
+ let bi=0;
+ for(const sign of [-1,1]){
+  for(let x=174;x<=1000;x+=22)buoys.setMatrixAt(bi++,new T.Matrix4().makeTranslation(x-105,1,sign*1150));
+  for(let z=-1150;z<=1150;z+=22)buoys.setMatrixAt(bi++,new T.Matrix4().makeTranslation(sign<0?69:895,1,z))
+ }
+ buoys.count=bi;group.add(buoys);
+ const scenicRide={boat(){const r=rides.get(activeRide);return r&&{x:r.x+105,z:r.z,size:r.size}},near:rideNear,board:rideBoard,step:rideStep,toggle:rideToggle,exit:rideExit,status:id=>id===activeRide?ridePose(rides.get(id)):null,label:id=>rides.get(id)?.label??'',active:()=>activeRide};
  const slots=[];
  function staticArt(id,x,z,size,parallelToZ=true,y=0,rot=null){const holder=new T.Group();holder.position.set(x,y,z);group.add(holder);slots.push({id,holder,size,parallelToZ,rot});return holder}
  function fit(obj,slot){const a=obj.clone(true),bounds=new T.Box3().setFromObject(a),s=bounds.getSize(new T.Vector3()),c=bounds.getCenter(new T.Vector3()),scale=slot.size/Math.max(s.x,s.y,s.z);a.scale.setScalar(scale);a.position.set(-c.x*scale,-bounds.min.y*scale-(typeof slot.id==='number'?Math.min(7,s.y*scale*.23):0),-c.z*scale);slot.holder.rotation.y=slot.rot??((s.x>s.z)===slot.parallelToZ?Math.PI/2:0);slot.holder.add(a);count++;if(typeof slot.id==='string'){slot.holder.updateMatrixWorld(true);const b=new T.Box3().setFromObject(slot.holder);obstacle((b.min.x+b.max.x)/2-group.position.x,(b.min.z+b.max.z)/2-group.position.z,b.max.x-b.min.x,b.max.z-b.min.z)}}
@@ -221,7 +243,7 @@ export function createCoast(T,sharedModels) {
    walkRamp(entryX,104.7,.48,entryX,entryZ,entryY,2.6);
    addRide('dhow','گردش دریایی با لنج',g,L,{x:entryX+105,z:104.3,radius:4.3},{x:entryX+105,z:101.7,yaw:0});
   }
-  return g
+  moored.push({g,x,z,w:L*.5,d:L*.24});return g
  }
  // City waterfront stalls, lighthouses and fishing craft.
  for(const z of [-225,-160,-96,100,170,235]){pier(110,z,65,10);for(const x of [88,115,138])post(x,z)}

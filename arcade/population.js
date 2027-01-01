@@ -162,5 +162,12 @@ export function createPopulation(T,sharedModels){
  function reset(){time=0;lastSignals=-1;for(const p of people){p.s=p.initial;p.phase=p.initialPhase;p.waiting=false;sampleCityLoop(p.route,p.s,p.p)}for(const c of cars){c.s=c.initial;c.speed=0;c.wait=false;sampleCityLoop(c.route,c.s,c.pose)}const was=visible;visible=true;update(0,null,lastNight);visible=was}
  function status(){return {pedestrians:n,vehicles:m,movingCars,waitingCars,movingPeople,time,visible,signals:signals.length,routeLoops:carRoutes.length+walkRoutes.length+crossingRoutes.length}}
  reset();setVisible(false);
- return {group,update,setVisible,status,reset}
+ function blocked(x,z){
+  if(!visible||Math.abs(x)>140||Math.abs(z)>140)return false;
+  return people.some(({p})=>Math.hypot(x-p.x,z-p.z)<.59)||cars.some(({pose:p,van})=>{
+   const dx=x-p.x,dz=z-p.z,c=Math.cos(p.yaw),s=Math.sin(p.yaw);
+   return Math.abs(dx*c-dz*s)<(van?1.18:1.12)&&Math.abs(dx*s+dz*c)<(van?2.44:2.3)
+  })
+ }
+ return {blocked,group,update,setVisible,status,reset}
 }
