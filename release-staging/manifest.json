@@ -1,0 +1,70 @@
+{
+  "tag": "v1.0.1",
+  "commit": "cfb2fa8c2c2680054f261d9bc8904270eb86f054",
+  "artifacts": [
+    {
+      "name": "AtlasForge-Prism-Windows-x64.exe",
+      "bytes": 181501952,
+      "sha256": "69e1812cd69e5a4f01775173083a89e3c8ed3f1bd13a08a727ed16e5da36ca8c",
+      "parts": [
+        "windows.part000",
+        "windows.part001",
+        "windows.part002",
+        "windows.part003",
+        "windows.part004",
+        "windows.part005",
+        "windows.part006",
+        "windows.part007",
+        "windows.part008",
+        "windows.part009",
+        "windows.part010",
+        "windows.part011",
+        "windows.part012",
+        "windows.part013",
+        "windows.part014",
+        "windows.part015",
+        "windows.part016",
+        "windows.part017",
+        "windows.part018",
+        "windows.part019",
+        "windows.part020",
+        "windows.part021",
+        "windows.part022",
+        "windows.part023",
+        "windows.part024",
+        "windows.part025",
+        "windows.part026",
+        "windows.part027",
+        "windows.part028",
+        "windows.part029",
+        "windows.part030",
+        "windows.part031",
+        "windows.part032",
+        "windows.part033",
+        "windows.part034",
+        "windows.part035",
+        "windows.part036",
+        "windows.part037",
+        "windows.part038",
+        "windows.part039",
+        "windows.part040",
+        "windows.part041",
+        "windows.part042",
+        "windows.part043"
+      ]
+    },
+    {
+      "name": "AtlasForge-Prism-Android.apk",
+      "bytes": 22803258,
+      "sha256": "10ca547bf71eb71174d9f8f89597735ad7138a2c42a579debdd367e53371ffa8",
+      "parts": [
+        "android.part000",
+        "android.part001",
+        "android.part002",
+        "android.part003",
+        "android.part004",
+        "android.part005"
+      ]
+    }
+  ]
+}
