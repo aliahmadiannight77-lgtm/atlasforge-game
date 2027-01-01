@@ -1,10 +1,11 @@
+import {advance} from './movement.js';
 // The same ride interface drives the touch HUD and the keyboard.
-export function createFleet(T,parent,scenes,sea,blocked){
+export function createFleet(T,parent,scenes,sea,blocked,displays=[]){
  const vehicles=new Map();
  let active=null;
- function add(id,label,x,size,asset){
-  const group=new T.Group(),wheels=[],treads=[],air=id==='glider';
-  parent.add(group);group.position.set(x,.1,550);
+ function add(id,label,x,size,asset,z=550){
+  const group=new T.Group(),wheels=[],treads=[],air=asset===1028||asset===1032;
+  parent.add(group);group.position.set(x,.1,z);
   function part(x,y,z,w,h,d,color){
    const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color}));
    m.position.set(x,y,z);group.add(m);return m
@@ -13,7 +14,7 @@ export function createFleet(T,parent,scenes,sea,blocked){
    const art=scenes.get(asset).clone(),bounds=new T.Box3().setFromObject(art);
    const center=bounds.getCenter(new T.Vector3()),dim=bounds.getSize(new T.Vector3()),k=size/Math.max(dim.x,dim.z);
    art.scale.multiplyScalar(k);art.position.set(-center.x*k,-bounds.min.y*k,-center.z*k);
-   const pivot=new T.Group();pivot.add(art);pivot.rotation.y=dim.x>dim.z?Math.PI/2:0;group.add(pivot);
+   const pivot=new T.Group();pivot.add(art);pivot.rotation.y=(dim.x>dim.z?Math.PI/2:0)+(asset===1006?Math.PI:asset===1028?Math.PI/2:0);group.add(pivot);
    if(!air){
     const half=Math.min(dim.x,dim.z)*k/2;
     for(const side of [-1,1])for(let j=0;j<14;j++){
@@ -24,9 +25,25 @@ export function createFleet(T,parent,scenes,sea,blocked){
    part(0,1,0,2,2,10,0xddddee);part(0,1,0,11,.22,2,0x238b98)
   }else{
    const track=id==='crawler';
-   part(0,.86,0,2,.8,4.3,track?0x678e79:0xe58332);
-   part(0,1.53,-.15,1.78,.72,2.55,0x214052);
-   part(0,1.94,-.15,1.87,.12,2.69,0xf0e4ca);
+   const body=new T.MeshStandardMaterial({color:0xe66123,roughness:.27,metalness:.48});
+   const glass=new T.MeshStandardMaterial({color:0x234459,metalness:.35,roughness:.16});
+   function shell(points,width,material){
+    const shape=new T.Shape();points.forEach(([z,y],i)=>i?shape.lineTo(-z,y):shape.moveTo(-z,y));shape.closePath();
+    const geo=new T.ExtrudeGeometry(shape,{depth:width,bevelThickness:.06,bevelSize:.06,bevelSegments:3});
+    geo.translate(0,0,-width/2);geo.rotateY(Math.PI/2);
+    const o=new T.Mesh(geo,material);o.castShadow=true;group.add(o)
+   }
+   shell([[-2.1,.45],[-2.15,.93],[-1.8,1.09],[1.3,1.03],[2.08,.84],[2.1,.45]],1.87,body);
+   shell([[-1.68,1.05],[-1.19,1.59],[.28,1.59],[1.13,1.03]],1.65,glass);
+   shell([[-1.32,1.57],[-1.12,1.65],[.25,1.65],[.4,1.58]],1.69,body);
+   part(0,.56,2.15,1.56,.25,.1,0x192930);part(0,.51,-2.18,1.86,.17,.1,0x24343e);
+   part(0,1.16,-1.95,1.89,.07,.29,0x263748);
+   for(const s of [-1,1]){
+    part(s*.89,1.34,-.45,.08,.54,.1,0x182939);
+    part(s*1.02,1.2,.66,.28,.17,.24,0xe65e21);
+    part(s*.99,.47,0,.12,.16,1.93,0x242a31);
+    part(s*.7,.91,-2.16,.45,.13,.1,0xff3021)
+   }
    for(const s of [-1,1]){
     part(.72*s,.93,2.16,.42,.21,.08,0xffebac);
     if(track)part(s,.5,0,.49,.9,4.5,0x233035);
@@ -37,57 +54,53 @@ export function createFleet(T,parent,scenes,sea,blocked){
     }
    }
   }
-  const lamps=part(0,.88,-size*.5,1.5,.13,.09,0x662222);
-  vehicles.set(id,{id,label,group,wheels,treads,air,lamps,x,z:550,y:.1,yaw:0,r:size*.55,motion:false,home:x})
+  const lamps=part(0,.83,-size*.48,1.5,.1,.09,0x662222);
+  const eye=new T.Box3().setFromObject(group).max.y+.24;
+  const glow=new T.Mesh(new T.ConeGeometry(air?.44:.15,1,10),new T.MeshBasicMaterial({color:air?0x55e5ff:0xffbe67,transparent:true,opacity:.68,depthWrite:false}));
+  glow.rotation.x=-Math.PI/2;glow.visible=false;group.add(glow);
+  vehicles.set(id,{eye,glow,speed:0,warning:'',homeZ:z,id,label,group,wheels,treads,air,lamps,x,z,y:.1,yaw:0,r:size*.55,motion:false,home:x})
  }
  add('taxi','خودروی شهری',1150,4.6);
  add('crawler','خودروی شنی نمایشی',1162,5,1006);
  add('glider','پرواز تفریحی',1180,12,1028);
+ for(const {id,holder,s,pad} of displays){
+  if(!scenes.has(id))continue;
+  const pos=holder.getWorldPosition(new T.Vector3());holder.visible=false;if(pad)pad.visible=false;
+  add('north-'+id,id===1006?'شنی نورث‌ویند':'پرواز نورث‌ویند',pos.x,s,id,pos.z)
+ }
  const occupied=(x,z)=>[...vehicles.values()].some(v=>v!==active&&Math.hypot(x-v.x,z-v.z)<v.r+.25);
  function pose(v){
   const {x,z,y,yaw,id,label,motion,air,r}=v;
-  return {id,label,x,z,y,yaw,motion,air,vehicle:true,parked:!air||y<.2,canExit:!motion&&(!air||y<.2),
+  return {eye:v.eye,speed:Math.round(Math.abs(v.speed)),warning:v.warning,id,label,x,z,y,yaw,motion,air,vehicle:true,parked:!air||y<.2,canExit:!motion&&!v.speed&&(!air||y<.2),
    camera:[x-Math.sin(yaw)*r*3.7,y+r*1.7,z-Math.cos(yaw)*r*3.7],target:[x,y+1.4,z]}
  }
  function sync(v){
-  v.group.position.set(v.x,v.y,v.z);v.group.rotation.y=v.yaw;
+  v.glow.visible=v.motion;
+  v.glow.scale.y=.42+Math.abs(v.speed)*.05;
+  v.glow.position.set(0,.88,-v.r*.91-v.glow.scale.y/2);
+  v.group.position.set(v.x,v.y,v.z);v.group.rotation.set(v.pitch||0,v.yaw,v.bank||0,'YXZ');
   v.lamps.material.emissive.set(v.motion?0xff8028:0x990000);return pose(v)
  }
  return {lift:sea.lift,occupied,blocked,
   near(x,z){for(const v of vehicles.values())if(Math.hypot(x-v.x,z-v.z)<v.r+2.8)return v.id;return sea.near(x,z)},
   board(id){active=vehicles.get(id);return active?pose(active):sea.board(id)},
-  toggle(id){if(!active)return sea.toggle(id);active.motion=!active.motion;return sync(active)},
+  toggle(id){if(!active)return sea.toggle(id);active.warning="";active.motion=!active.motion;return sync(active)},
   step(id,f,s,dt){
    if(!active)return sea.step(id,f,s,dt);
    const v=active;
-   if(v.motion)v.yaw-=s*dt*1.55;
-   const speed=v.air?48:16;
-   const d=v.motion?f*dt*speed:0,x=v.x+d*Math.sin(v.yaw),z=v.z+d*Math.cos(v.yaw);
-   if(v.air){
-    if(v.motion)v.y=Math.min(165,v.y+dt*35);
-    else if(this.surface(v.x,v.z)<.15&&this.clear(v,v.x,v.z))v.y=Math.max(.1,v.y-dt*35);
-    if(v.y>=165&&Math.abs(x)<1750&&x>-1040&&Math.abs(z)<1100){v.x=x;v.z=z}
-   }else if(d&&this.clear(v,x,z)){
-    v.x=x;v.z=z;v.y=this.surface(x,z)+.05;for(const w of v.wheels)w.rotation.x+=d/.42;
-    for(const t of v.treads)t.position.z=(t.position.z-d+6.3)%4.2-2.1
-   }
+   const d=advance(v,this,f,s,dt);
+   for(const w of v.wheels)w.rotation.x+=d/.42;
+   for(const t of v.treads)t.position.z=(t.position.z-d+6.3)%4.2-2.1;
    return sync(v)
-  },
-  clear(v,x,z){
-   for(let i=0;i<=12;i++){
-    const a=i*Math.PI/6,r=i===12?0:v.r;
-    if(Math.abs(this.surface(x+r*Math.cos(a),z+r*Math.sin(a))-this.surface(x,z))>1.4||!this.free(x+r*Math.cos(a),z+r*Math.sin(a)))return false
-   }
-   return true
   },
   exit(id,force){
    if(!active)return sea.exit(id,force);
    const v=active;
-   if(force){Object.assign(v,{x:v.home,z:550,y:.1,yaw:0,motion:false});sync(v);active=null;return null}
+   if(force){Object.assign(v,{x:v.home,z:v.homeZ,speed:0,bank:0,pitch:0,warning:"",y:.1,yaw:0,motion:false});sync(v);active=null;return null}
    if(!pose(v).canExit)return null;
    for(let i=0;i<12;i++){
     const x=v.x+(v.r+1)*Math.cos(i*Math.PI/6),z=v.z+(v.r+1)*Math.sin(i*Math.PI/6);
-    if(this.free(x,z)){active=null;return {x,z,y:.1,yaw:v.yaw}}
+    if(this.free(x,z)&&Math.abs(this.surface(x,z)-v.y)<.5){active=null;return {x,z,y:this.surface(x,z),yaw:v.yaw}}
    }
    return null
   }

@@ -15,14 +15,14 @@ export function createCoast(T,sharedModels) {
  const sand=new T.MeshStandardMaterial({map:tex('#aaa994'),roughness:1}),concrete=new T.MeshStandardMaterial({map:tex('#a8aba7',true),roughness:.93}),dark=mat(0x465b62),wood=mat(0x967454,.79),white=0xe6e1d3;
  // Layered, non-periodic surf: coarse swells, fine ripples, Fresnel sky
  // and gently broken foam. Arbitrary aesthetic values only.
- const waterUniforms={horizon:{value:2200},hazeColor:{value:new T.Color()},deep:{value:new T.Color(0x0b4967)},shallow:{value:new T.Color(0x55aaa1)},skyTint:{value:new T.Color(0x9dbfd6)},sunTint:{value:new T.Color(0xffedce)},night:{value:0},time:{value:0}};
+ const waterUniforms={sunRay:{value:new T.Vector3(-.57,.72,.38)},horizon:{value:2200},hazeColor:{value:new T.Color()},deep:{value:new T.Color(0x0b4967)},shallow:{value:new T.Color(0x55aaa1)},skyTint:{value:new T.Color(0x9dbfd6)},sunTint:{value:new T.Color(0xffedce)},night:{value:0},time:{value:0}};
  const water=new T.Mesh(new T.PlaneGeometry(6200,6200,1,1),new T.ShaderMaterial({
   uniforms:waterUniforms,
   vertexShader:'varying vec3 wp;void main(){wp=(modelMatrix*vec4(position,1.0)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.0);}',
   fragmentShader:`
    varying vec3 wp;
    uniform vec3 deep,shallow,skyTint,sunTint,hazeColor;
-   uniform float horizon;
+   uniform float horizon;uniform vec3 sunRay;
    uniform float night,time;
    float hash(vec2 q){q=fract(q*vec2(123.34,456.21));q+=dot(q,q+45.32);return fract(q.x*q.y);}
    float noise(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
@@ -52,12 +52,19 @@ export function createCoast(T,sharedModels) {
     float fresnel=.025+.83*pow(1.-facing,4.9);
     float shore=min(abs(p.x-185.),abs(p.x-1000.));
     float nearPort=1.-smoothstep(360.,535.,abs(p.y));
+    // Foam around the three visitor islands, including the narrow inlets.
+    float bank=abs(max(abs(p.x-1540.)-150.,abs(mod(p.y-95.,420.)-210.)-174.));
+    if(p.x>1280.&&p.y<530.&&p.y> -755.){shore=bank;nearPort=1.;}
     float shallowness=(1.-smoothstep(2.,95.,shore))*nearPort;
     vec3 col=mix(deep,shallow,shallowness*.66);
     float lightWave=.75+.20*broad+.16*h*longFade+.055*(rip+crossed)*aliasFade;
     col*=max(.53,lightWave);col+=vec3(.006,.019,.023)*(micro-.5)*aliasFade;
-    col=mix(col,skyTint,fresnel);
-    vec3 lightDir=normalize(mix(vec3(-.57,.72,.38),vec3(.37,.58,-.65),night));
+    vec3 reflected=reflect(-view,normal);
+    float skyCloud=noise(reflected.xz*4.+time*.009);
+    vec3 reflectedSky=skyTint*mix(.73,1.17,skyCloud);
+    col=mix(col,reflectedSky,fresnel);
+    col+=vec3(.03,.10,.10)*smoothstep(.53,.93,broad)*shallowness*(1.-night);
+    vec3 lightDir=normalize(mix(sunRay,vec3(.37,.58,-.65),night));
     float specAngle=max(0.,dot(normal,normalize(view+lightDir)));
     float spec=pow(specAngle,mix(34.,58.,night));
     float glint=pow(specAngle,110.)*(.30+aliasFade*1.2);
@@ -65,7 +72,7 @@ export function createCoast(T,sharedModels) {
     col+=sunTint*(spec*.15+glint*.23+glitter*.12)*(1.-night*.64);
     float shoreline=(1.-smoothstep(.5,3.8,abs(shore-1.5*h)))*nearPort;
     float lace=smoothstep(.39,.72,noise(p*.28+vec2(time*.19,-time*.06))+.1*rip);
-    float foam=shoreline*(.16+.50*lace);
+    float foam=shoreline*(.25+.58*lace)*(.82+.18*sin(shore*3.-time*1.65+4.*n));
     float whitecaps=smoothstep(.75,.96,h+.10*crossed)*smoothstep(.53,.78,n)*.23*max(.21,aliasFade)*longFade;
     vec3 foamColor=mix(vec3(.79,.88,.88),vec3(.30,.42,.53),night);
     col=mix(col,foamColor,clamp(foam+whitecaps,0.,.72));
@@ -151,26 +158,24 @@ export function createCoast(T,sharedModels) {
    else if(free(r.x,z,r.heading))r.z=z;
    r.holder.position.set(r.x,r.home.position.y,r.z);r.holder.rotation.y=r.artYaw+r.heading;
   }
-  scenicWake.update(dt,r,oldX,oldZ);markerMat.color.set(poseStatus(r).parked?0x9affc4:0xffd26e);return ridePose(r);
+  water.position.set(r.x,-.5,r.z);scenicWake.update(dt,r,oldX,oldZ);markerMat.color.set(poseStatus(r).parked?0x9affc4:0xffd26e);return ridePose(r);
  }
  function rideExit(id,force=false){const r=rides.get(id);if(!r||activeRide!==id||!r.home||(!force&&!poseStatus(r).canExit))return null;
-  r.holder.position.copy(r.home.position);r.holder.rotation.copy(r.home.rotation);r.home=null;r.motion=false;activeRide=null;returnMarker.visible=false;scenicWake.clear();
+  r.holder.position.copy(r.home.position);r.holder.rotation.copy(r.home.rotation);r.home=null;r.motion=false;activeRide=null;water.position.set(480,-.5,0);returnMarker.visible=false;scenicWake.clear();
   const {x,z,yaw}=r.exit;return {id:r.id,label:r.label,x,z,y:walkSurface(x,z)??0,yaw};
  }
  function shore(X,Z,r){
   const x=X-105;
+  // Only real shoreline footprints, docks and moored art stop a ride.
+  if(X>=-1066-r&&X<=174+r&&Z>=-880-r&&Z<=630+r)return true;
+  if(X>=1000-r&&X<=1800+r&&Z>=495-r&&Z<=1120+r&&Math.abs(Z-875)>15-r)return true;
+  if(X>=1390-r&&X<=1690+r&&[305,-115,-535].some(c=>Math.abs(Z-c)<174+r))return true;
+  if(Math.abs(X-1670)<9+r&&Z>=-690-r&&Z<=495+r)return true;
   return walkRects.some(d=>Math.abs(x-d.x)<d.w/2+r&&Math.abs(Z-d.z)<d.d/2+r)||
    exhibits.some(e=>Math.abs(x-e.x)<e.size*.16+r&&Math.abs(Z-e.z)<e.size/2+r)||
    moored.some(b=>b.g!==rides.get(activeRide)?.holder&&Math.abs(x-b.x)<b.w+r&&Math.abs(Z-b.z)<b.d+r)
  }
  const moored=[];
- const buoys=new T.InstancedMesh(new T.CylinderGeometry(1,2,5,8),new T.MeshBasicMaterial({color:0xff7829}),300);
- let bi=0;
- for(const sign of [-1,1]){
-  for(let x=174;x<=1000;x+=22)buoys.setMatrixAt(bi++,new T.Matrix4().makeTranslation(x-105,1,sign*1150));
-  for(let z=-1150;z<=1150;z+=22)buoys.setMatrixAt(bi++,new T.Matrix4().makeTranslation(sign<0?69:895,1,z))
- }
- buoys.count=bi;group.add(buoys);
  const scenicRide={boat(){const r=rides.get(activeRide);return r&&{x:r.x+105,z:r.z,size:r.size}},near:rideNear,board:rideBoard,step:rideStep,toggle:rideToggle,exit:rideExit,status:id=>id===activeRide?ridePose(rides.get(id)):null,label:id=>rides.get(id)?.label??'',active:()=>activeRide};
  const slots=[];
  function staticArt(id,x,z,size,parallelToZ=true,y=0,rot=null){const holder=new T.Group();holder.position.set(x,y,z);group.add(holder);slots.push({id,holder,size,parallelToZ,rot});return holder}
@@ -340,7 +345,7 @@ export function createCoast(T,sharedModels) {
   waterUniforms.sunTint.value.set(enabled?0xb4c8ff:0xffedce);
   harborLamp.emissiveIntensity=enabled?1.8:.04;
  }
- function setTime(seconds){waterUniforms.time.value=Number.isFinite(seconds)?seconds:0}
+ function setTime(seconds,ws){if(ws?.sunDirection)waterUniforms.sunRay.value.set(...ws.sunDirection);waterUniforms.time.value=Number.isFinite(seconds)?seconds:0}
  function status(){return {loaded:count,failed,slots:slots.length,ships:5,fishingBoats:7,carrierArtScale:228,views:views.length,scenicRides:rides.size,activeRide}}
  return {group,views,load,aim,status,setNight,setTime,walkSurface,walkBlocked,scenicRide};
 }

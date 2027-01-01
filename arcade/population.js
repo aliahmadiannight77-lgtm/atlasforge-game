@@ -48,7 +48,8 @@ export function createPopulation(T,sharedModels){
  cityLoop([[3.4,3.6],[45.6,3.6],[45.6,44.7],[3.4,44.7]],3.1),
  cityLoop([[-50.4,-49.3],[-50.4,49.3],[50.4,49.3],[50.4,-49.3]],3.1)
  ];
- const walkRoutes=[];
+ carRoutes.push(cityLoop([[1133,593],[1667,593],[1667,815],[1133,815]],8));
+ const walkRoutes=[cityLoop([[1013,517],[1090,517],[1090,575],[1013,575]],3)];
  for(const sx of [-1,1])for(const sz of [-1,1])walkRoutes.push(cityLoop([[sx*10.25,sz*10.25],[sx*41.9,sz*10.25],[sx*41.9,sz*40.9],[sx*10.25,sz*40.9]],1.1));
  // These promenade loops extend into the outer city and leave the existing
  // central roadway clear. Small curb pads are additional decorative paths.
@@ -163,7 +164,7 @@ export function createPopulation(T,sharedModels){
  function status(){return {pedestrians:n,vehicles:m,movingCars,waitingCars,movingPeople,time,visible,signals:signals.length,routeLoops:carRoutes.length+walkRoutes.length+crossingRoutes.length}}
  reset();setVisible(false);
  function blocked(x,z){
-  if(!visible||Math.abs(x)>140||Math.abs(z)>140)return false;
+  if(!visible)return false;
   return people.some(({p})=>Math.hypot(x-p.x,z-p.z)<.59)||cars.some(({pose:p,van})=>{
    const dx=x-p.x,dz=z-p.z,c=Math.cos(p.yaw),s=Math.sin(p.yaw);
    return Math.abs(dx*c-dz*s)<(van?1.18:1.12)&&Math.abs(dx*s+dz*c)<(van?2.44:2.3)

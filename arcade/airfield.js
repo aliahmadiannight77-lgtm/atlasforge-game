@@ -22,7 +22,7 @@ export function createAirfield(T,sharedModels) {
  const shadow=new T.MeshBasicMaterial({map:new T.CanvasTexture(shadowCanvas),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
  const slots=[],scenes=new Map(),library=new Map(),white=0xe0e1dc,ochre=0xc6aa4c;
  let loaded=0,failed=0,manifest=[],promise=null;
- function slot(id,x,z,s,rot=0,parent=group){const holder=new T.Group();holder.position.set(x,.025,z);holder.rotation.y=rot;parent.add(holder);slots.push({id,s,holder});flat(x,z,s*1.17,s*.83,shadow,.055,parent);return holder}
+ function slot(id,x,z,s,rot=0,parent=group){const holder=new T.Group();holder.position.set(x,.025,z);holder.rotation.y=rot;parent.add(holder);const pad=flat(x,z,s*1.17,s*.83,shadow,.055,parent);slots.push({id,s,holder,pad});return holder}
  function place(entry,obj){const mesh=obj.clone(true),bounds=new T.Box3().setFromObject(mesh),dim=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3()),s=entry.s/(Math.max(dim.x,dim.y,dim.z)||1);mesh.scale.setScalar(s);mesh.position.set(-center.x*s,-bounds.min.y*s,-center.z*s);mesh.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});entry.holder.add(mesh);loaded++}
  // Human-scale museum nameplates and visitor wayfinding, not billboards.
  function sign(text,w,h,parent,x,y,z,rot=0,standing=false){
@@ -181,5 +181,7 @@ export function createAirfield(T,sharedModels) {
  ];
  function aim(camera,index){const v=views[index];camera.position.copy(group.position).add(new T.Vector3(...v.position));camera.lookAt(group.position.clone().add(new T.Vector3(...v.look)))}
  function status(){return {loaded,failed,slots:slots.length,unique:new Set(slots.map(s=>s.id)).size,footprint:539*490,museumSheds:museumSheds.pavilions.length,museumStaticArt:museumSheds.holders.length,museumStaticArtReady:museumSheds.holders.filter(h=>h.children.length>0).length,walkBounds:{minX:-698,maxX:-159,minZ:-668,maxZ:-178,visitorEntry:[-167,-215]},manifest}}
- return {scenes,group,load,aim,status,views,setNight,walkColliders:museumSheds.colliders,walkBounds:{minX:-698,maxX:-159,minZ:-668,maxZ:-178,visitorEntry:[-167,-215]}};
+ const displays=slots.filter(o=>o.holder.parent===group&&(o.id===1006&&o.holder.position.x===5||o.id===1032&&o.holder.position.x===59));
+ for(const entry of displays)entry.holder.userData.walkThrough=true;
+ return {displays,scenes,group,load,aim,status,views,setNight,walkColliders:museumSheds.colliders,walkBounds:{minX:-698,maxX:-159,minZ:-668,maxZ:-178,visitorEntry:[-167,-215]}};
 }

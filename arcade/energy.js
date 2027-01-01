@@ -1,3 +1,4 @@
+import {createVapor} from './vapor.js';
 // Fictional coastal parks. Local coordinates share one visitor avenue at x=0.
 export const parks=[
  ['mist','مهتاب','LUNA',305,'⚛'],
@@ -161,12 +162,8 @@ export function createParks(T,{outdoors,walkColliders,batchBox,panel}){
    box(x,2,z+d/2+.15,5,4,.32,dark);box(x,4.4,z+d/2+1,8,.35,2.6,accent);
    for(let a=-w/3;a<=w/3;a+=9)box(x+a,h+1,z,5,1.6,4,steel,detail)
   }
-  function vapor(x,y,z,scale){
-   for(let i=0;i<12;i++){
-    const o=new T.Sprite(new T.SpriteMaterial({map:puff,transparent:true,depthWrite:false}));
-    g.add(o);clouds.push({o,x,y,z,scale,i})
-   }
-  }
+  const plume=createVapor(T,g);clouds.push(plume);
+  function vapor(x,y,z,size){plume.add(x,y,z,size,size<20)}
   function cooling(x,z,h,r){
    pad(x,z,r*2+3,r*2+3);
    const profile=Array.from({length:21},(_,i)=>new T.Vector2(r*(.56+.87*(i/20-.71)**2),h*i/20));
@@ -248,9 +245,9 @@ export function createParks(T,{outdoors,walkColliders,batchBox,panel}){
    });g.add(o)
   }
  }
- let elapsed=0,lastTilt=Infinity;
+ let lastTilt=Infinity;
  function update(dt,x,z,ws={},overview=false){
-  elapsed+=dt;
+
   for(const {g,detail,cz} of groups){
    const d=Math.hypot(x-origin,z-cz);g.visible=overview||d<1160;detail.visible=d<360&&!overview
   }
@@ -267,12 +264,7 @@ export function createParks(T,{outdoors,walkColliders,batchBox,panel}){
    }
    lastTilt=tilt
   }
-  for(const {o,x,y,z,scale,i} of clouds){
-   if(!o.parent.visible)continue;
-   const u=(elapsed*.052+i/12)%1;
-   o.position.set(x+scale*u*u*1.9,y+scale*u*1.8,z+Math.cos(i)*scale*.13);
-   o.scale.setScalar(scale*(.78+u*1.4));o.material.opacity=.44*(1-u)
-  }
+  for(const plume of clouds)plume.update(dt,ws)
  }
  update(0,0,0);
  return {update}

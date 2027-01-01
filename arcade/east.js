@@ -1,3 +1,4 @@
+import {createVapor} from './vapor.js';
 import {createParks,parkSurface} from './energy.js';
 // Eastbank public promenade. One footprint per solid or row, shared by rides and walkers.
 export function eastSurface(x,z){
@@ -8,7 +9,7 @@ export function eastSurface(x,z){
 }
 export function createEast(T,{outdoors,box,slab,batchBox,mat,glow,panel,roadLamp,walkColliders,meadowMap,road,modelObject}){
  const parks=createParks(T,{outdoors,walkColliders,batchBox,panel});
- const g=new T.Group(),buildings=[],steam=[],light=glow(0xffdb8a);
+ const g=new T.Group(),buildings=[],steam=createVapor(T,g),light=glow(0xffdb8a);
  outdoors.add(g);
  const block=(x,z,w,d)=>walkColliders.push({minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2});
  const tile=(x,y,z,w,h,d,c,a=0)=>batchBox(g,x,y,z,w,h,d,typeof c==='number'?mat(c):c,a);
@@ -33,12 +34,7 @@ export function createEast(T,{outdoors,box,slab,batchBox,mat,glow,panel,roadLamp
   block(x,z,d.x,d.z);
   panel(o,title,0,4,d.z/2+.25,Math.min(19,size*.7))
  }
- function plume(x,z,y){
-  for(let i=0;i<6;i++){
-   const m=new T.Mesh(new T.IcosahedronGeometry(1,1),new T.MeshBasicMaterial({color:0xf1ffff,transparent:true,depthWrite:false}));
-   g.add(m);steam.push({m,x,y,z,i})
-  }
- }
+ function plume(x,z,y){steam.add(x,y,z,y===72?16:28,y===72)}
  function tower(x,z,h,r){
   const points=[1,.87,.71,.63,.61,.65,.72].map((v,i)=>new T.Vector2(v*r,h*i/6));
   const shell=new T.Mesh(new T.LatheGeometry(points,32),new T.MeshStandardMaterial({color:0xc7c6bb,side:T.DoubleSide}));
@@ -90,6 +86,32 @@ export function createEast(T,{outdoors,box,slab,batchBox,mat,glow,panel,roadLamp
   }
   tile(x,.53,1003,41,.05,.45,0xfdb641)
  }
+ // Harbor park. The perimeter path matches the population loop.
+ for(const x of [1013,1090])tile(x,.02,546,6,.08,64,0xc8bfa8);
+ for(const z of [517,575])tile(1051.5,.02,z,77,.08,6,0xc8bfa8);
+ tile(1110,.02,546,34,.08,6,0xc8bfa8);
+ for(const z of [530,563]){
+  for(let i=0;i<6;i++){
+   const x=1022+i*11;
+   tile(x,2,z,.5,4,.5,0x634a36);block(x,z,.55,.55);
+   tile(x,5,z,4,4.8,4,i%2?0x57824c:0x456d52,.25);
+   tile(x,7,z,2.8,2.8,2.8,0x6a9150,-.34)
+  }
+  for(const x of [1038,1064]){
+   tile(x,.5,z,4,.85,1,0x905f39);block(x,z,4,1);
+   tile(x,1,z+.45,4,.8,.12,0x76502f)
+  }
+ }
+ for(let z=505;z<584;z+=6){
+  tile(1004,.68,z,.17,1.36,.17,0x476477);
+  tile(1004,1.27,z+3,.16,.12,6,0xa2bbc0)
+ }
+ block(1004,547,.17,84);
+ for(const x of [1120,1140,1390,1410,1660,1680]){
+  tile(x,2,581,.19,4,.19,0x445660);block(x,581,.22,.22);
+  tile(x,3.5,581,1.5,1.4,.15,0x296798);
+  tile(x,3.5,581,1,.18,.17,0xffffff)
+ }
  const tram=new T.Group();g.add(tram);
  box(tram,0,1.65,0,19,3,3,0x1b9995);
  box(tram,0,2,0,19.1,1.3,3.1,0x17354b);
@@ -112,10 +134,6 @@ export function createEast(T,{outdoors,box,slab,batchBox,mat,glow,panel,roadLamp
   const next=1400+320*Math.sin(time*.07);
   if(Math.abs(z-1008)>3||Math.abs(next-x)>11)tram.position.set(next,0,1008);
   else time-=dt;
-  for(const {m,x,y,z,i} of steam){
-   const u=(time*.085+i/6)%1;
-   m.scale.setScalar(4+u*12);m.material.opacity=.27*(1-u);
-   m.position.set(x+u*u*32,y+u*51,z+3*Math.sin(u*5))
-  }
+  steam.update(dt,ws)
  }}
 }

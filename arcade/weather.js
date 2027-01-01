@@ -1,3 +1,4 @@
+import {graphics} from './rendering.js';
 // Lightweight, purely visual weather and time simulation for Operation Prism.
 // All weather effects are procedural. Rain is one camera-local batch, no textures
 // or external resources. No game combat or vehicle systems are coupled to it.
@@ -119,7 +120,7 @@ export function createWeather(T, scene) {
   }
   const cp=camera.position, deltaX=initialized?cp.x-lastX:0,deltaY=initialized?cp.y-lastY:0,deltaZ=initialized?cp.z-lastZ:0;
   const jump=!initialized||Math.abs(deltaX)+Math.abs(deltaY)+Math.abs(deltaZ)>25;
-  const n=Math.round(MAX*clamp(rain,0,1)), driftX=1.9+Math.sin(clockSeconds*.42)*.9, driftZ=.6+Math.cos(clockSeconds*.31)*.5;
+  const n=Math.round(MAX*clamp(rain,0,1)*graphics.particles/20), driftX=1.9+Math.sin(clockSeconds*.42)*.9+rain*Math.sin(clockSeconds*.9)*1.4, driftZ=.6+Math.cos(clockSeconds*.31)*.5;
   if(jump)for(let i=0;i<MAX;i++)seedDrop(i);
   for(let i=0;i<n;i++){
    if(!jump){
