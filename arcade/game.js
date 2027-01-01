@@ -1,4 +1,5 @@
 import {createPopulation} from "./population.js";
+import {createCityRoads} from "./city-roads.js";
 import {createWeather} from "./weather.js";
 import {createExploreUI} from "./explore-ui.js";
 import {createWorldAudio} from "./world-audio.js";
@@ -77,19 +78,16 @@ $('nightBtn').onclick=setNight;
 
 function modelObject(role,size,fallbackColor=0x6c8992){const g=new T.Group(),model=models.get(role);if(model){const mesh=model.clone(true);const b=new T.Box3().setFromObject(mesh);const dim=b.getSize(v3());const center=b.getCenter(v3());const largest=Math.max(dim.x,dim.y,dim.z)||1;const scale=size/largest;mesh.scale.setScalar(scale);mesh.position.set(-center.x*scale,-b.min.y*scale,-center.z*scale);g.add(mesh);return g}
  const f=box(size,size*.5,size*.7,fallbackColor);f.position.y=size*.25;g.add(f);return g}
-function building(role,x,z,size,rotation=0){const g=modelObject(role,size);g.position.set(x,0,z);g.rotation.y=rotation;g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});world.add(g);const sh=quad(size*1.15,size*.86,contactMat);sh.position.set(x,.042,z);sh.rotation.z=-rotation;world.add(sh);obstacles.push({x,z,r:size*.28});return g}
-function street(x,z,w,d){const p=quad(w,d,asphalt);p.position.set(x,.025,z);world.add(p)}
-function lanes(){const mat=material(0xc1bc9d);for(let z=-104;z<104;z+=9){const g=quad(.3,4,mat);g.position.set(0,.045,z);world.add(g)}for(let x=-100;x<100;x+=9){const g=quad(4,.3,mat);g.position.set(x,.046,0);world.add(g)}}
-function makeBackdrop(){const g=quad(240,240,soil);g.position.y=-.06;g.receiveShadow=true;world.add(g);street(0,0,18,235);street(0,0,235,18);street(-48,0,10,220);street(48,0,10,220);street(0,-47,220,10);street(0,47,220,10);lanes();
- const mat=material(0x647c70);
+function building(role,x,z,size,rotation=0){const g=modelObject(role,size);g.position.set(x,0,z);g.rotation.y=rotation;g.userData.walkBlock=true;g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});world.add(g);const sh=quad(size*1.15,size*.86,contactMat);sh.position.set(x,.042,z);sh.rotation.z=-rotation;world.add(sh);obstacles.push({x,z,r:size*.28});return g}
+function makeBackdrop(){const g=quad(240,240,soil);g.position.y=-.06;g.receiveShadow=true;world.add(g);createCityRoads(T,world,asphalt);
+ const solid=(mesh,radius)=>{mesh.userData.walkBlock=true;if(radius)mesh.userData.walkRadius=radius;return mesh};
  const grass=material(0x71846c),curb=material(0xa9aaa0),treeTrunk=material(0x6a5847),treeTop=material(0x386b55),bench=material(0x624c3b);
  for(const z of [-75,-30,30,75]) for(const x of [-16,16]){
   const p=quad(5,23,grass);p.position.set(x,.035,z);world.add(p);
-  for(let j=-1;j<=1;j++){const tree=new T.Group();let trunk=new T.Mesh(new T.CylinderGeometry(.19,.25,2.1,7),treeTrunk);trunk.position.y=1.05;tree.add(trunk);let crown=new T.Mesh(new T.IcosahedronGeometry(1.5,1),treeTop);crown.position.y=2.85;tree.add(crown);tree.position.set(x,0,z+j*7);world.add(tree)}
-  cubeAt(world,1.9,.38,.55,x,.6,z+3.5,bench);cubeAt(world,.28,.62,.48,x-.7,.3,z+3.5,curb);cubeAt(world,.28,.62,.48,x+.7,.3,z+3.5,curb)
+  for(let j=-1;j<=1;j++){const tree=solid(new T.Group(),.28);let trunk=new T.Mesh(new T.CylinderGeometry(.19,.25,2.1,7),treeTrunk);trunk.position.y=1.05;tree.add(trunk);let crown=new T.Mesh(new T.IcosahedronGeometry(1.5,1),treeTop);crown.position.y=2.85;tree.add(crown);tree.position.set(x,0,z+j*7);world.add(tree)}
+  const rest=solid(new T.Group());rest.position.set(x,0,z+3.5);world.add(rest);cubeAt(rest,1.9,.16,.55,0,.48,0,bench);cubeAt(rest,.18,.48,.48,-.7,.24,0,curb);cubeAt(rest,.18,.48,.48,.7,.24,0,curb);cubeAt(rest,1.9,.43,.10,0,.79,-.23,bench)
  }
- for(const x of [-10,10]){const p=quad(1.15,220,curb);p.position.set(x,.038,0);world.add(p)}
- const paving=material(0x7e9295);for(const z of [-10,10]){const p=quad(220,1.15,paving);p.position.set(0,.039,z);world.add(p)}
+ const paving=material(0x9aa5a2);
 
  const rockGeo=new T.IcosahedronGeometry(1,2),rp=rockGeo.attributes.position;for(let i=0;i<rp.count;i++){const x=rp.getX(i),y=rp.getY(i),z=rp.getZ(i),f=1+.16*Math.sin(x*13+z*9)+.12*Math.cos(y*17-x*6);rp.setXYZ(i,x*f,y*f,z*f)}rockGeo.computeVertexNormals();
  const terrain=new T.InstancedMesh(rockGeo,material(0xa0a58b,.95),27),dummy=new T.Object3D(),col=new T.Color();
@@ -103,19 +101,15 @@ function makeBackdrop(){const g=quad(240,240,soil);g.position.y=-.06;g.receiveSh
  [-75,-75,'industry',28,0],[-26,-75,'arena',28,0],[27,-75,'terminal',26,0],[76,-75,'vertex',41,Math.PI/2],
  [-75,75,'medic',24,0],[-26,75,'warehouse',26,0],[27,75,'civic',26,Math.PI/2],[76,75,'hotel',36,0]
  ]){const p=quad(34,34,concrete);p.position.set(x,.023,z);world.add(p);building(role,x,z,size,r);}
- const white=material(0xd0d4cd);
- for(const [cx,cz] of [[0,0],[0,47],[0,-47],[-48,0],[48,0]]){
-  for(let i=-4;i<=4;i++){const p=quad(1.1,4.1,white);p.position.set(cx+i*1.5,.052,cz+6);world.add(p);const q=quad(4.1,1.1,white);q.position.set(cx+6,.052,cz+i*1.5);world.add(q)}
- }
- for(const [x,z] of [[-35,-11],[35,-11],[-35,11],[35,11],[-58,-12],[58,-12],[-58,12],[58,12]]){const p=quad(12,5,paving);p.position.set(x,.051,z);world.add(p);cubeAt(world,1.5,.7,1.5,x,.35,z,grass)}
+ for(const [x,z] of [[-35,-13],[35,-13],[-35,13],[35,13],[-62,-13],[62,-13],[-62,13],[62,13]]){const p=quad(10,3,paving);p.position.set(x,.051,z);world.add(p);solid(cubeAt(world,1.5,.7,1.5,x,.35,z+Math.sign(z)*1.35,grass))}
  const parkMat=material(0x5c8269);const gardenMat=material(0x435a48);
  for(const [x,z] of [[-14,-65],[14,-65],[-14,65],[14,65]]){
  const garden=quad(9,15,parkMat);garden.position.set(x,.051,z);world.add(garden);
  const curb=quad(3,15,paving);curb.position.set(x,.055,z);world.add(curb);
- for(const offset of [-5,0,5]){const c=new T.Mesh(new T.DodecahedronGeometry(1.1,0),gardenMat);c.position.set(x-2.9,.85,z+offset);world.add(c)}
+ for(const offset of [-5,0,5]){const c=solid(new T.Mesh(new T.DodecahedronGeometry(1.1,0),gardenMat),.9);c.position.set(x+Math.sign(x)*2.9,.85,z+offset);world.add(c)}
  }
- const poleMat=material(0x344b57),lampMat=urbanLampMat;for(let i=-96;i<=96;i+=16){for(const x of [-11,11]){if(Math.abs(i)<11)continue;cubeAt(world,.17,3.3,.17,x,1.65,i,poleMat);cubeAt(world,.65,.17,.4,x,3.2,i,lampMat)}}
- const rimMat=material(0x526570);for(let i=-105;i<105;i+=12){cubeAt(world,10,.35,.45,i,.16,111,rimMat);cubeAt(world,10,.35,.45,i,.16,-111,rimMat)}
+ const poleMat=material(0x344b57),lampMat=urbanLampMat;for(let i=-98;i<=98;i+=14){for(const x of [-12.0,12.0]){if(Math.abs(i)<14||Math.abs(Math.abs(i)-47)<9)continue;solid(cubeAt(world,.15,3.3,.15,x,1.75,i,poleMat),.13);cubeAt(world,.56,.17,.38,x-Math.sign(x)*.19,3.33,i,lampMat)}}
+ const rimMat=material(0x526570);for(let i=-105;i<105;i+=12){if(Math.abs(i)<15||Math.abs(Math.abs(i)-48)<10)continue;solid(cubeAt(world,10,.35,.45,i,.16,111,rimMat));solid(cubeAt(world,10,.35,.45,i,.16,-111,rimMat))}
 }
 function clearGroup(g){while(g.children.length)g.remove(g.children[g.children.length-1]);}
 function scenicModel(id,position,size,rot=0){
@@ -149,8 +143,8 @@ function vault(){const cave=quad(235,235,0x262d42);cave.position.y=-.02;world.ad
 function setupMap(level){clearGroup(world);clearGroup(fx);obstacles=[];setTone(level);makeBackdrop();if(level===3)vault();else harbor();
 const custom=[];
  for(const [x,z,r,s] of custom)building(r,x,z,s);
- const pads=[[-48,-47],[48,-47],[-48,47],[48,47],[0,-75],[74,0],[-74,0]];
- for(const [x,z] of pads){const p=quad(12,12,concrete);p.position.set(x,.06,z);world.add(p)}
+ // Gameplay already provides separate holographic objective rings; paved
+ // junctions must remain unobstructed rather than being covered by slabs.
 }
 function holo(color){const group=new T.Group();const mesh=new T.Mesh(new T.IcosahedronGeometry(.95,0),new T.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.55,roughness:.27,metalness:.2}));const wire=new T.LineSegments(new T.EdgesGeometry(mesh.geometry),new T.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.6}));group.add(mesh,wire);return group}
 function markPad(x,z,color,radius){const g=new T.Group();g.position.set(x,.09,z);const ring=new T.Mesh(new T.RingGeometry(radius-.18,radius,72),new T.MeshBasicMaterial({color,side:T.DoubleSide,transparent:true,opacity:.8}));ring.rotation.x=-Math.PI/2;g.add(ring);const inside=new T.Mesh(new T.CircleGeometry(radius,64),new T.MeshBasicMaterial({color,side:T.DoubleSide,transparent:true,opacity:.12}));inside.rotation.x=-Math.PI/2;inside.position.y=-.015;g.add(inside);fx.add(g);return g}
@@ -177,7 +171,7 @@ function ensureWorldFeatures(){
  if(!population){population=createPopulation(T,models);scene.add(population.group);population.setVisible(false)}
  if(!weather)weather=createWeather(T,scene);
  if(!worldAudio)worldAudio=createWorldAudio();
- if(!worldUI){worldUI=createExploreUI({onSetting:applySettings,onResume:saved=>{if(view==='explore'&&explorer){explorer.restore(saved);explorerDirty=true}else explore(saved)},onReset:()=>{if(view==='explore'&&explorer){explorer.goto('city');explorerDirty=true}},onZone:zone=>{if(view==='explore'&&explorer){explorer.goto(zone);explorerDirty=true}},weatherOptions:[['auto','پویا'],['clear','آفتابی'],['cloudy','ابری'],['rain','بارانی'],['fog','مه‌آلود']],timeOptions:[['auto','چرخه خودکار'],['day','روز'],['night','شب'],['paused','توقف چرخه']]});worldUI.setVisible(false);$('quality').addEventListener('change',()=>worldUI.updateSettings({quality:$('quality').value},{notify:false}));applySettings(worldUI.getSettings())}
+ if(!worldUI){worldUI=createExploreUI({onSetting:applySettings,onResume:saved=>{if(view==='explore'&&explorer){if(Number.isFinite(saved?.hour)){weather.setTime(saved.hour);weather.setDayMode(worldUI.getSettings().time||'auto')}explorer.restore(saved);explorerDirty=true}else explore(saved)},onReset:()=>{if(view==='explore'&&explorer){explorer.goto('city');explorerDirty=true}},onZone:zone=>{if(view==='explore'&&explorer){explorer.goto(zone);explorerDirty=true}},weatherOptions:[['auto','پویا'],['clear','آفتابی'],['cloudy','ابری'],['rain','بارانی'],['fog','مه‌آلود']],timeOptions:[['auto','چرخه خودکار (۳۶ دقیقه)'],['day','روز'],['night','شب'],['paused','توقف چرخه']]});worldUI.setVisible(false);$('quality').addEventListener('change',()=>worldUI.updateSettings({quality:$('quality').value},{notify:false}));applySettings(worldUI.getSettings())}
 }
 function applyAtmosphere(ws,indoors){
  if(!ws)return;const dark=ws.night>.52;
@@ -225,8 +219,8 @@ function move(dt){let dx=(key.has('d')||key.has('arrowright')?1:0)-(key.has('a')
 }
 function updateHud(){if(!state)return;const s=state,m=SECTORS[s.level];$('score').textContent=fa(s.score);$('clock').textContent=String(Math.floor(s.seconds/60)).padStart(2,'0')+':'+String(Math.floor(s.seconds%60)).padStart(2,'0');$('shieldVal').textContent=fa(s.shield)+'٪';$('shieldProg').style.width=s.shield+'%';$('pulseProg').style.width=s.cooldown>0?(1-s.cooldown/2.8)*100+'%':s.energy+'%';$('pulseVal').textContent=s.cooldown>0?'CHARGING':'READY';$('missionProg').style.width=progress(s)*100+'%';let hint='هسته‌ها '+fa(s.cores)+' از '+fa(m.cores)+' را بازیابی کن.';if(m.kind==='hold'&&s.cores>=m.cores&&!objectiveReady(s))hint='در دایره طلایی بمان: '+fa(s.hold)+' از '+fa(m.hold)+' ثانیه';if(objectiveReady(s))hint='به دایره سبزِ خروج برو.';$('objective').textContent=hint;drawMini()}
 function drawMini(){const ca=$('mini'),c=ca.getContext('2d'),size=ca.width,sc=size/230,to=(x,z)=>[(x+115)*sc,(z+115)*sc];c.fillStyle='#0d2637';c.fillRect(0,0,size,size);c.fillStyle='#243c49';c.fillRect(size/2-7,0,14,size);c.fillRect(0,size/2-7,size,14);for(const o of obstacles){const [x,y]=to(o.x,o.z);c.fillStyle='#526674';c.fillRect(x-o.r*sc,y-o.r*sc,o.r*sc*2,o.r*sc*2)}function dot(x,z,r,color){const [a,b]=to(x,z);c.fillStyle=color;c.beginPath();c.arc(a,b,r,0,Math.PI*2);c.fill()}for(const o of cores)if(!o.done)dot(o.x,o.z,3,'#50dfd1');for(const h of hazards)if(h.wait<=0)dot(h.x,h.z,2.4,'#ffc37a');if(beacon.g.visible)dot(beacon.x,beacon.z,4,'#ffc37a');if(exit.g.visible)dot(exit.x,exit.z,5,'#50ff9c');dot(...state.position,4,'#fff')}
-function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.05);last=now;gameTime+=dt;frame++;if(view==='playing'&&state&&!paused){move(dt);if(frame%4===0)updateHud();const [x,z]=state.position;const target=v3(x,20,z+29);camera.position.lerp(target,Math.min(dt*4.5,1));camera.lookAt(x,0,z-5)}
- else if(view==='explore'){const before=explorer?.status().position;if(explorerReady&&!photoMode&&!$('prismExploreSettings')?.open&&explorer?.step(key,dt))explorerDirty=true;const after=explorer?.status().position;lastExploreMoving=!!before&&!!after&&(Math.abs(after[0]-before[0])+Math.abs(after[2]-before[2])>.0001)}
+function loop(now){requestAnimationFrame(loop);const exploreDt=Math.min(Math.max((now-last)/1000,0),.09),dt=Math.min(exploreDt,.05);last=now;gameTime+=dt;frame++;if(view==='playing'&&state&&!paused){move(dt);if(frame%4===0)updateHud();const [x,z]=state.position;const target=v3(x,20,z+29);camera.position.lerp(target,Math.min(dt*4.5,1));camera.lookAt(x,0,z-5)}
+ else if(view==='explore'){const before=explorer?.status().position;if(explorerReady&&!photoMode&&!$('prismExploreSettings')?.open&&explorer?.step(key,exploreDt))explorerDirty=true;const after=explorer?.status().position;lastExploreMoving=!!before&&!!after&&(Math.abs(after[0]-before[0])+Math.abs(after[2]-before[2])>.0001)}
  else if(view==='land-tour'){if(landWalking){if(landscape?.walkStep(camera,key,dt))landDirty=true}else landscape?.aim(camera,landView)}
  else if(view==='map-tour'){}
  else if(view==='sea-tour'){coast?.aim(camera,coastView)}
@@ -287,8 +281,8 @@ $('walkCamera').onclick=()=>{
  if(!landscape.beginWalk(camera,landView))return;
  landWalking=true;landDirty=true;key.clear();$('walkCamera').textContent='خروج از حالت حرکت';$('walkControls').hidden=false;notice('WASD / فلش‌ها حرکت · برای گردش دوربین بکش');
 };
-renderer.domElement.addEventListener('pointerdown',e=>{if(view==='explore'&&explorerReady&&!photoMode){explorerDrag=[e.clientX,e.clientY];renderer.domElement.setPointerCapture(e.pointerId);return}if(landWalking&&view==='land-tour'){landDrag=[e.clientX,e.clientY];renderer.domElement.setPointerCapture(e.pointerId)}});
-renderer.domElement.addEventListener('pointermove',e=>{if(view==='explore'&&explorerDrag){explorer.turn(e.clientX-explorerDrag[0],e.clientY-explorerDrag[1]);explorerDrag=[e.clientX,e.clientY];explorerDirty=true;return}if(landWalking&&landDrag){landscape.turn(camera,e.clientX-landDrag[0],e.clientY-landDrag[1]);landDrag=[e.clientX,e.clientY];landDirty=true}});
+renderer.domElement.addEventListener('pointerdown',e=>{if(landWalking&&view==='land-tour'){landDrag=[e.clientX,e.clientY];renderer.domElement.setPointerCapture(e.pointerId)}});
+renderer.domElement.addEventListener('pointermove',e=>{if(landWalking&&landDrag){landscape.turn(camera,e.clientX-landDrag[0],e.clientY-landDrag[1]);landDrag=[e.clientX,e.clientY];landDirty=true}});
 renderer.domElement.addEventListener('pointerup',()=>{landDrag=null;explorerDrag=null});
 renderer.domElement.addEventListener('pointercancel',()=>{landDrag=null;explorerDrag=null});
 
@@ -298,9 +292,23 @@ function explorerZone(zone,label){
  camera.updateProjectionMatrix();$('exploreLocation').textContent=label;$('exploreZone').value=zone;if(explorer?.status().enabled)worldUI?.update(explorer.status(),weatherState||{});explorerDirty=true;
 }
 function collectWalkBlockers(){
- const list=[];for(const o of obstacles)list.push({minX:o.x-o.r,minZ:o.z-o.r,maxX:o.x+o.r,maxZ:o.z+o.r});
- for(const group of [airfield.group,coast.group]){group.updateMatrixWorld(true);for(const o of group.children){if(!o.isGroup||!o.visible)continue;const b=new T.Box3().setFromObject(o),size=b.getSize(new T.Vector3());if(size.y<1.5||size.x>95||size.z>95||b.isEmpty())continue;list.push({minX:b.min.x,maxX:b.max.x,minZ:b.min.z,maxZ:b.max.z})}}
- return list
+ const list=[];
+ const include=(o,explicit=false)=>{
+  if(!o.visible)return;
+  if(Number.isFinite(o.userData.walkRadius)&&o.userData.walkRadius>0){const pos=o.getWorldPosition(v3());list.push({x:pos.x,z:pos.z,r:o.userData.walkRadius});return}
+  const b=new T.Box3().setFromObject(o),size=b.getSize(v3());
+  if(b.isEmpty()||size.y<.25||(!explicit&&(size.y<1.5||size.x>95||size.z>95)))return;
+  list.push({minX:b.min.x,maxX:b.max.x,minZ:b.min.z,maxZ:b.max.z})
+ };
+ world.updateMatrixWorld(true);
+ const collectTagged=o=>{if(o.userData.walkBlock===true){include(o,true);return}for(const child of o.children)if(child.visible)collectTagged(child)};
+ for(const o of world.children)if(o.visible)collectTagged(o);
+ if(population){population.group.updateMatrixWorld(true);for(const o of population.group.children)if(o.userData.walkBlock===true)include(o,true)}
+ // The coast owns its terrain and precise pier/deck footprints. Bounding whole
+ // coastal groups would incorrectly block walkways and gangways.
+ airfield.group.updateMatrixWorld(true);
+ for(const o of airfield.group.children){if(o.isGroup&&o.visible)include(o)}
+ return list;
 }
 async function explore(savedOverride=null){
  ensureWorldFeatures();worldAudio.unlock();worldAudio.setActive(true);const saved=(savedOverride?.version===1?savedOverride:worldUI.getSaved());if(saved){if(Number.isFinite(saved.hour)){weather.setTime(saved.hour);weather.setDayMode(worldUI.getSettings().time||'auto')}if(worldUI.getSettings().weather==='auto'&&['clear','cloudy','rain','fog'].includes(saved.weatherAtSave)){weather.setMode(saved.weatherAtSave);weather.setMode('auto')}}
@@ -312,13 +320,15 @@ async function explore(savedOverride=null){
  view='explore';touring=false;explorerReady=false;dom.menu.hidden=true;dom.hud.hidden=true;dom.touch.hidden=true;
  coastHidden=world.children.filter(o=>o.position.x>=113||o.userData.id).map(o=>[o,o.visible]);for(const [o] of coastHidden)o.visible=false;
  mapGroundWasVisible=airfield.group.children[0].visible;airfield.group.children[0].visible=false;
- if(!explorer){explorer=createExplorer(T,camera,explorerZone);for(const [id,place] of Object.entries(explorer.places))$('exploreZone').append(new Option(place.label,id))}
- explorer.setTerrain((x,z)=>landscape?.surfaceHeight?.(x,z)??0);camera.near=.08;camera.far=2200;camera.updateProjectionMatrix();
- $('exploreHud').hidden=false;$('exploreZone').hidden=false;$('photoBtn').hidden=false;$('walkControls').hidden=false;explorer.enable('city');worldUI.setVisible(true);worldUI.recordVisited('city');key.clear();explorerDirty=true;notice('ورود به جهان سه‌بعدی · WASD/فلش‌ها · برای نگاه‌کردن بکش');
- try{await Promise.all([airfield.load(),coast.load(),landscape.load()]);if(view==='explore'){explorer.setBlockers(collectWalkBlockers());if(saved)explorer.restore(saved);explorerReady=true;explorerDirty=true;explorerZone(explorer.status().zone,explorer.places[explorer.status().zone].label)}}catch(e){if(view==='explore'){explorerReady=true;explorerDirty=true;notice('برخی مدل‌ها بارگذاری نشدند')}}
+ if(!explorer){explorer=createExplorer(T,camera,explorerZone);explorer.bindControls?.(renderer.domElement,{isActive:()=>view==='explore'&&explorerReady&&!photoMode&&!$('prismExploreSettings')?.open,onChange:()=>{explorerDirty=true}});for(const [id,place] of Object.entries(explorer.places))$('exploreZone').append(new Option(place.label,id))}
+ explorer.setTerrain((x,z)=>landscape?.surfaceHeight?.(x,z)??0);
+ explorer.setLandscape?.({walkable:landscape.walkable,walkColliders:landscape.walkColliders,galleryColliders:landscape.galleryColliders,isTunnel:landscape.isTunnel,galleryEntrance:landscape.galleryPortal??landscape.galleryEntrance});
+ explorer.setCoast?.(coast.walkSurface,coast.walkBlocked,coast.scenicRide);camera.near=.08;camera.far=2200;camera.updateProjectionMatrix();
+ $('exploreHud').hidden=false;$('exploreZone').hidden=false;$('photoBtn').hidden=false;$('walkControls').hidden=false;explorer.enable('city');worldUI.setVisible(true);worldUI.recordVisited('city');key.clear();explorerDirty=true;notice(matchMedia('(pointer:coarse)').matches?'ورود به جهان سه‌بعدی · دکمه‌های لمسی برای حرکت، کشیدن برای نگاه':'ورود به جهان سه‌بعدی · WASD حرکت · کلیک برای نگاه با موس · E تعامل');
+ try{await Promise.all([airfield.load(),coast.load(),landscape.load()]);if(view==='explore'){explorer.setBlockers(collectWalkBlockers());explorer.setLandscape?.({walkable:landscape.walkable,walkColliders:landscape.walkColliders,galleryColliders:landscape.galleryColliders,isTunnel:landscape.isTunnel,galleryEntrance:landscape.galleryPortal??landscape.galleryEntrance});explorer.setCoast?.(coast.walkSurface,coast.walkBlocked,coast.scenicRide);if(saved)explorer.restore(saved);explorerReady=true;explorerDirty=true;explorerZone(explorer.status().zone,explorer.places[explorer.status().zone].label)}}catch(e){if(view==='explore'){explorerReady=true;explorerDirty=true;notice('برخی مدل‌ها بارگذاری نشدند')}}
 }
-$('exploreZone').onchange=()=>{if(view==='explore'){explorer.goto($('exploreZone').value);key.clear()}};
-$('photoBtn').onclick=()=>{if(view!=='explore')return;photoMode=!photoMode;key.clear();worldAudio?.setActive(!photoMode);$('photoBtn').textContent=photoMode?'▶ ادامه':'◉ عکس';explorerDirty=true};
+$('exploreZone').onchange=()=>{if(view==='explore'){explorer.goto($('exploreZone').value);$('exploreZone').blur();key.clear()}};
+$('photoBtn').onclick=()=>{if(view!=='explore')return;photoMode=!photoMode;if(photoMode){document.dispatchEvent(new CustomEvent('prism:look-release'));if(document.pointerLockElement)document.exitPointerLock();}key.clear();worldAudio?.setActive(!photoMode);$('photoBtn').textContent=photoMode?'▶ ادامه':'◉ عکس';explorerDirty=true};
 $('startBtn').onclick=()=>explore();$('missionBtn').onclick=()=>start(0);
 $('galleryBtn').onclick=()=>openGallery().catch(()=>notice('گالری در دسترس نیست'));$('galleryClose').onclick=()=>closeGallery();$('tourBtn').onclick=async()=>{ensureWorldFeatures();
  if(!coast){coast=createCoast(T,models);scene.add(coast.group)}

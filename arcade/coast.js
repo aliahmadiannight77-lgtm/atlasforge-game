@@ -24,42 +24,46 @@ export function createCoast(T,sharedModels) {
    float hash(vec2 q){q=fract(q*vec2(123.34,456.21));q+=dot(q,q+45.32);return fract(q.x*q.y);}
    float noise(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
    float swell(vec2 p){
-    float n=noise(p*.019)*5.8;
+    float n=noise(p*.019)*5.8+noise(p*.006+9.)*2.3;
     return .56*sin(dot(p,vec2(.062,.031))+n+time*.32)+.27*sin(dot(p,vec2(-.037,.092))-n*.73+time*.45)+.17*sin(dot(p,vec2(.105,-.022))+n*.6-time*.25);
    }
    void main(){
     vec2 p=wp.xz;float dist=length(cameraPosition-wp);
     float n=noise(p*.053+vec2(time*.028,-time*.017));
     float broad=noise(p*.011+vec2(n*1.4,-n*1.1));
-    float rip=sin(dot(p,vec2(.29,.42))+n*7.4+time*.7);
+    float rip=sin(dot(p,vec2(.36,.53))+n*7.4+time*.9);
     float crossed=sin(dot(p,vec2(-.21,.63))+noise(p*.085)*6.4-time*.85);
-    float fine=sin(dot(p,vec2(.84,-.35))+n*9.3+crossed*.5+time*1.2);
+    float fine=sin(dot(p,vec2(.94,-.65))+n*9.3+crossed*1.5+time*1.2);
+    float micro=noise(p*.68+vec2(time*.11,-time*.08));
     // Fade subpixel detail with derivatives to avoid moire at aerial heights.
     float width=max(length(dFdx(p)),length(dFdy(p)));
-    float aliasFade=1.-smoothstep(.8,5.6,width);
+    float aliasFade=1.-smoothstep(.38,4.8,width);
     float longFade=1.-smoothstep(15.,55.,width);
     float h=swell(p);
     float dx=(swell(p+vec2(1.4,0.))-h)/1.4;
     float dz=(swell(p+vec2(0.,1.4))-h)/1.4;
-    vec3 normal=normalize(vec3(-dx*1.35+aliasFade*(rip*.072+fine*.024),1.,-dz*1.35+aliasFade*(crossed*.068-rip*.029)));
+    // Fine roughness breaks the mirror reflection into coherent irregular wave facets.
+    vec3 normal=normalize(vec3(-dx*2.15+aliasFade*(rip*.12+fine*.041),1.,-dz*2.15+aliasFade*(crossed*.11-rip*.047)));
     vec3 view=normalize(cameraPosition-wp);
     float facing=clamp(dot(normal,view),0.,1.);
-    float fresnel=.025+.67*pow(1.-facing,4.3);
+    float fresnel=.025+.83*pow(1.-facing,4.9);
     float shore=min(abs(p.x-185.),abs(p.x-1000.));
     float nearPort=1.-smoothstep(360.,535.,abs(p.y));
     float shallowness=(1.-smoothstep(2.,95.,shore))*nearPort;
-    vec3 col=mix(deep,shallow,shallowness*.80);
-    col*=.91+.16*broad+.045*h*longFade+.026*(rip+crossed)*aliasFade;
+    vec3 col=mix(deep,shallow,shallowness*.66);
+    float lightWave=.75+.20*broad+.16*h*longFade+.055*(rip+crossed)*aliasFade;
+    col*=max(.53,lightWave);col+=vec3(.006,.019,.023)*(micro-.5)*aliasFade;
     col=mix(col,skyTint,fresnel);
     vec3 lightDir=normalize(mix(vec3(-.57,.72,.38),vec3(.37,.58,-.65),night));
     float specAngle=max(0.,dot(normal,normalize(view+lightDir)));
-    float spec=pow(specAngle,mix(55.,83.,night));
-    float glint=pow(specAngle,145.)*(.35+aliasFade*1.05);
-    col+=sunTint*(spec*.16+glint*.24)*(1.-night*.64);
-    float shoreline=(1.-smoothstep(1.,6.3,shore))*nearPort;
+    float spec=pow(specAngle,mix(34.,58.,night));
+    float glint=pow(specAngle,110.)*(.30+aliasFade*1.2);
+    float glitter=smoothstep(.58,.86,micro)*aliasFade*pow(specAngle,43.);
+    col+=sunTint*(spec*.15+glint*.23+glitter*.12)*(1.-night*.64);
+    float shoreline=(1.-smoothstep(.5,3.8,abs(shore-1.5*h)))*nearPort;
     float lace=smoothstep(.39,.72,noise(p*.28+vec2(time*.19,-time*.06))+.1*rip);
     float foam=shoreline*(.16+.50*lace);
-    float whitecaps=smoothstep(.79,.95,h+.12*crossed)*smoothstep(.53,.78,n)*.16*aliasFade;
+    float whitecaps=smoothstep(.75,.96,h+.10*crossed)*smoothstep(.53,.78,n)*.23*max(.21,aliasFade)*longFade;
     vec3 foamColor=mix(vec3(.79,.88,.88),vec3(.30,.42,.53),night);
     col=mix(col,foamColor,clamp(foam+whitecaps,0.,.72));
     float haze=smoothstep(550.,2100.,dist);
@@ -72,20 +76,72 @@ export function createCoast(T,sharedModels) {
  // A city-side working marina and a separate fictional naval-history exhibition pier.
  flat(-40,0,240,900,sand,-.17);flat(22,0,115,600,concrete,.035);
  flat(1025,0,260,1000,sand,-.17);flat(955,-25,125,770,concrete,.035);
- box(78,.2,0,6,1.4,610,0x697d80);box(892,.2,-25,6,1.4,775,0x697d80);
+ // Quay retaining walls sit beneath the pavement, never across pedestrian access.
+ box(78,-.34,0,6,.72,610,0x697d80);box(892,-.34,-25,6,.72,775,0x697d80);
+ // Explicit walkable public spaces in local coordinates. No blanket group AABBs.
+ const walkRects=[],walkSlopes=[],walkDecks=[],walkObstacles=[];
+ const addRect=(x,z,w,d,y)=>walkRects.push({x,z,w,d,y});
+ const obstacle=(x,z,w,d)=>walkObstacles.push({x,z,w,d});
+ function walkSurface(X,Z){const x=X-group.position.x,z=Z-group.position.z;let result=null;
+  const consider=y=>{if(Number.isFinite(y))result=result===null?y:Math.max(result,y)};
+  for(const r of walkRects)if(Math.abs(x-r.x)<r.w/2+.025&&Math.abs(z-r.z)<r.d/2+.025)consider(r.y);
+  for(const r of walkSlopes){const px=x-r.ax,pz=z-r.az,along=px*r.ux+pz*r.uz,side=px*r.uz-pz*r.ux;if(along>=-.10&&along<=r.len+.10&&Math.abs(side)<r.w*.5)consider(r.ay+(r.by-r.ay)*Math.max(0,Math.min(1,along/r.len)))}
+  for(const d of walkDecks)consider(d(x,z));return result;
+ }
+ function walkBlocked(X,Z){const x=X-group.position.x,z=Z-group.position.z;return walkObstacles.some(r=>Math.abs(x-r.x)<r.w*.5+.28&&Math.abs(z-r.z)<r.d*.5+.28)}
+ addRect(-40,0,240,900,-.17);addRect(22,0,115,600,.035);
+ addRect(1025,0,260,1000,-.17);addRect(955,-25,125,770,.035);
+ // Walkable decks and their visually continuous access bridges. Rail gaps at each end.
+ function walkRamp(ax,az,ay,bx,bz,by,w=4){const dx=bx-ax,dz=bz-az,len=Math.hypot(dx,dz),ux=dx/len,uz=dz/len;
+  walkSlopes.push({ax,az,ay,bx,bz,by,w,len,ux,uz});
+  const v=[],tri=[];for(const [x,z,y] of [[ax,az,ay],[bx,bz,by]])for(const side of [-1,1])v.push(x+side*uz*w/2,y,z-side*ux*w/2);
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex([0,1,2,1,3,2]);g.computeVertexNormals();group.add(new T.Mesh(g,new T.MeshStandardMaterial({color:0xb1b3ae,roughness:.91,side:T.DoubleSide})));
+  for(const q of [-1,1]){const offX=q*uz*w/2,offZ=-q*ux*w/2;line([ax+offX,ay+1,az+offZ],[bx+offX,by+1,bz+offZ],.065,0x687b7e);for(let i=0;i<=len;i+=2){let t=i/len;line([ax+dx*t+offX,ay+(by-ay)*t,az+dz*t+offZ],[ax+dx*t+offX,ay+(by-ay)*t+1,az+dz*t+offZ],.055,0x687b7e)}}
+ }
+ // Fictional sightseeing ride: generic scenery motion in a broad display bay.
+ // No ship systems, driving physics, navigational data, combat or weapons.
+ const rides=new Map();let activeRide=null;
+ function addRide(id,label,holder,size,entry,exit){rides.set(id,{id,label,holder,size,entry,exit,home:null,heading:0,x:480,z:0,top:null})}
+ function ridePose(r){const ux=Math.sin(r.heading),uz=Math.cos(r.heading),back=Math.min(38,r.size*.23);return {id:r.id,label:r.label,x:r.x+group.position.x-ux*back,z:r.z-uz*back,y:r.top??(r.id==='dhow'?10:15),yaw:r.heading,pitch:-.28}}
+ function rideNear(X,Z){if(activeRide)return null;let best=null,d=9;
+  for(const r of rides.values()){if(!r.holder.children.length)continue;const dist=Math.hypot(X-r.entry.x,Z-r.entry.z);if(dist<(r.entry.radius||4)&&dist<d){d=dist;best=r.id}}
+  return best;
+ }
+ function rideBoard(id){const r=rides.get(id);if(!r||activeRide||!r.holder.children.length)return null;
+  r.home={position:r.holder.position.clone(),rotation:r.holder.rotation.clone()};r.holder.updateWorldMatrix(true,true);
+  const bounds=new T.Box3().setFromObject(r.holder);r.top=Math.max(4,bounds.max.y+2);
+  // A cut into a designated open-water art display, away from dock/shore props.
+  r.heading=0;r.x=470;r.z=Math.max(-155,Math.min(155,r.home.position.z*.45));
+  r.holder.position.set(r.x,r.home.position.y,r.z);activeRide=r.id;return ridePose(r);
+ }
+ function rideStep(id,forward,side,dt){const r=rides.get(id);if(!r||activeRide!==id)return null;
+  dt=Math.max(0,Math.min(.09,Number(dt)||0));forward=Math.max(-1,Math.min(1,Number(forward)||0));side=Math.max(-1,Math.min(1,Number(side)||0));
+  r.heading=(r.heading-side*dt*.9+Math.PI*4)%(Math.PI*2);r.x=Math.max(315,Math.min(690,r.x+Math.sin(r.heading)*forward*13*dt));r.z=Math.max(-240,Math.min(240,r.z+Math.cos(r.heading)*forward*13*dt));
+  r.holder.position.set(r.x,r.home.position.y,r.z);r.holder.rotation.y=r.home.rotation.y+r.heading;return ridePose(r);
+ }
+ function rideExit(id){const r=rides.get(id);if(!r||activeRide!==id||!r.home)return null;
+  r.holder.position.copy(r.home.position);r.holder.rotation.copy(r.home.rotation);r.home=null;activeRide=null;
+  const {x,z,yaw}=r.exit;return {id:r.id,label:r.label,x,z,y:walkSurface(x,z)??0,yaw};
+ }
+ const scenicRide={near:rideNear,board:rideBoard,step:rideStep,exit:rideExit,status:id=>id===activeRide?ridePose(rides.get(id)):null,label:id=>rides.get(id)?.label??'',active:()=>activeRide};
  const slots=[];
  function staticArt(id,x,z,size,parallelToZ=true,y=0,rot=null){const holder=new T.Group();holder.position.set(x,y,z);group.add(holder);slots.push({id,holder,size,parallelToZ,rot});return holder}
- function fit(obj,slot){const a=obj.clone(true),bounds=new T.Box3().setFromObject(a),s=bounds.getSize(new T.Vector3()),c=bounds.getCenter(new T.Vector3()),scale=slot.size/Math.max(s.x,s.y,s.z);a.scale.setScalar(scale);a.position.set(-c.x*scale,-bounds.min.y*scale-(typeof slot.id==='number'?Math.min(7,s.y*scale*.23):0),-c.z*scale);slot.holder.rotation.y=slot.rot??((s.x>s.z)===slot.parallelToZ?Math.PI/2:0);slot.holder.add(a);count++}
- function sign(text,x,y,z,w=28,rot=0){const ca=document.createElement('canvas');ca.width=768;ca.height=192;const c=ca.getContext('2d');c.fillStyle='#213b4b';c.fillRect(0,0,768,192);c.strokeStyle='#adc4c9';c.lineWidth=6;c.strokeRect(8,8,752,176);c.fillStyle='#fff7e2';c.font='bold 54px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText(text,384,96);const tx=new T.CanvasTexture(ca);tx.colorSpace=T.SRGBColorSpace;const p=new T.Mesh(new T.PlaneGeometry(w,w/4),new T.MeshBasicMaterial({map:tx,side:T.DoubleSide}));p.position.set(x,y,z);p.rotation.y=rot;group.add(p)}
- function pier(x,z,w,d){box(x,.5,z,w,1.5,d,concrete);for(const q of [-1,1]){box(x+q*w/2,.83,z,.48,.55,d,0x637b80);for(let i=-d/2+3;i<d/2;i+=10){cyl(x+q*(w/2-.65),1.4,z+i,.4,1.0,0x47535c)}}}
- const harborLamp=new T.MeshStandardMaterial({color:0xe6dcc0,emissive:0xffcf83,emissiveIntensity:.04,roughness:.45});
- function post(x,z){cyl(x,2.4,z,.15,4.8,0x45535b);box(x,4.8,z,1.5,.18,.45,0x354953);box(x,4.68,z,.8,.14,.38,harborLamp)}
- function container(x,z,color,parent=group){box(x,1.8,z,7,3.6,15,color,parent);for(let i=-6;i<=6;i+=2){box(x-3.52,1.8,z+i,.13,3.6,.13,0x647475,parent);box(x+3.52,1.8,z+i,.13,3.6,.13,0x647475,parent)}}
- function crane(x,z){const g=new T.Group();g.position.set(x,0,z);group.add(g);let c=0xc39c43;for(const dx of [-4,4]){box(dx,6,0,.8,12,.8,c,g);box(dx,.7,0,3,1.4,4,0x4b6067,g);line([dx,1,0],[-dx,12,0],.22,c,g)}box(0,12,0,9,.9,.95,c,g);box(4,13.4,0,22,.55,.65,c,g);line([-5,12,0],[4,21,0],.24,c,g);line([4,21,0],[15,13.5,0],.24,c,g);line([15,13.5,0],[15,4.3,0],.07,0x34434a,g);box(15,4.3,0,1.5,.2,.7,0x5d6e74,g);box(1,11,0,3.1,2.2,2.4,0x456473,g)}
+ function fit(obj,slot){const a=obj.clone(true),bounds=new T.Box3().setFromObject(a),s=bounds.getSize(new T.Vector3()),c=bounds.getCenter(new T.Vector3()),scale=slot.size/Math.max(s.x,s.y,s.z);a.scale.setScalar(scale);a.position.set(-c.x*scale,-bounds.min.y*scale-(typeof slot.id==='number'?Math.min(7,s.y*scale*.23):0),-c.z*scale);slot.holder.rotation.y=slot.rot??((s.x>s.z)===slot.parallelToZ?Math.PI/2:0);slot.holder.add(a);count++;if(typeof slot.id==='string'){slot.holder.updateMatrixWorld(true);const b=new T.Box3().setFromObject(slot.holder);obstacle((b.min.x+b.max.x)/2-group.position.x,(b.min.z+b.max.z)/2-group.position.z,b.max.x-b.min.x,b.max.z-b.min.z)}}
+ function sign(text,x,y,z,w=1.6,rot=0){const ca=document.createElement('canvas');ca.width=512;ca.height=160;const c=ca.getContext('2d');c.fillStyle='#244850';c.fillRect(0,0,512,160);c.strokeStyle='#e2ece8';c.lineWidth=5;c.strokeRect(6,6,500,148);c.fillStyle='#fff7e2';c.font='bold 48px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText(text,256,80);const tx=new T.CanvasTexture(ca);tx.colorSpace=T.SRGBColorSpace;const mat=new T.MeshBasicMaterial({map:tx,side:T.FrontSide});for(const side of [-1,1]){const p=new T.Mesh(new T.PlaneGeometry(w,w*.31),mat);p.position.set(x+Math.sin(rot)*side*.018,y,z+Math.cos(rot)*side*.018);p.rotation.y=rot+(side<0?Math.PI:0);group.add(p)}cyl(x,y*.5,z,.07,y,0x45535b);obstacle(x,z,.15,.15)}
+ function pier(x,z,w,d){box(x,.10,z,w,.76,d,concrete);addRect(x,z,w,d,.48);
+  const horizontal=w>d;
+  // Rails on only the long edges; continuous access at land-facing and branching openings.
+  for(const q of [-1,1]){if(horizontal){for(let i=-w/2+2;i<w/2-1;i+=5){if(z===100&&q===1&&Math.abs(x+i-100.6)<3.5)continue;cyl(x+i,.93,z+q*(d/2-.22),.10,.9,0x52686e);}}else{for(let i=-d/2+3;i<d/2;i+=7){if(q===-1&&Math.abs(i)<8)continue;cyl(x+q*(w/2-.25),.93,z+i,.11,.9,0x52686e)}}}
+ }
+  const harborLamp=new T.MeshStandardMaterial({color:0xe6dcc0,emissive:0xffcf83,emissiveIntensity:.04,roughness:.45});
+ function post(x,z){obstacle(x,z,.36,.36);cyl(x,2.4,z,.15,4.8,0x45535b);box(x,4.8,z,1.5,.18,.45,0x354953);box(x,4.68,z,.8,.14,.38,harborLamp)}
+ function container(x,z,color,parent=group){if(parent===group)obstacle(x,z,7,15);box(x,1.8,z,7,3.6,15,color,parent);for(let i=-6;i<=6;i+=2){box(x-3.52,1.8,z+i,.13,3.6,.13,0x647475,parent);box(x+3.52,1.8,z+i,.13,3.6,.13,0x647475,parent)}}
+ function crane(x,z){obstacle(x-4,z,3,4);obstacle(x+4,z,3,4);const g=new T.Group();g.position.set(x,0,z);group.add(g);let c=0xc39c43;for(const dx of [-4,4]){box(dx,6,0,.8,12,.8,c,g);box(dx,.7,0,3,1.4,4,0x4b6067,g);line([dx,1,0],[-dx,12,0],.22,c,g)}box(0,12,0,9,.9,.95,c,g);box(4,13.4,0,22,.55,.65,c,g);line([-5,12,0],[4,21,0],.24,c,g);line([4,21,0],[15,13.5,0],.24,c,g);line([15,13.5,0],[15,4.3,0],.07,0x34434a,g);box(15,4.3,0,1.5,.2,.7,0x5d6e74,g);box(1,11,0,3.1,2.2,2.4,0x456473,g)}
  // Handmade wooden boat art (not a navigable vehicle simulation).
  // Hand-sculpted decorative fishing boat artwork: rounded timber hull,
  // painted band, paneled cabin, rigging and fishing equipment.
  function dhow(x,z,len,rot,col){
+  const boardable=z===115;
   const g=new T.Group();g.position.set(x,-.62,z);g.rotation.y=rot;group.add(g);
   const L=len,W=len*.16,H=2.65;
   const beam=t=>Math.pow(Math.max(.001,Math.sin(Math.PI*t)),.65)*(.93+.15*t);
@@ -110,8 +166,8 @@ export function createCoast(T,sharedModels) {
     let points=[];for(let i=0;i<=rows;i++)points.push(hullPoint(i/rows,angle));curve(points,r,c)
    }
    const side=q===0?1:-1;let points=[];
-   for(let i=2;i<=28;i+=2){let t=i/rows,p=hullPoint(t,q);const height=.72;line([p.x,p.y,p.z],[p.x,p.y+height,p.z],.06,0x615946,g);points.push(p.clone().add(new T.Vector3(0,height,0)))}
-   curve(points,.045,0xcbba8e);
+   for(let i=2;i<=28;i+=2){let t=i/rows,p=hullPoint(t,q);if(boardable&&q===0&&Math.abs(L*(t-.5)+10.4)<2.4)continue;const height=.72;line([p.x,p.y,p.z],[p.x,p.y+height,p.z],.06,0x615946,g);points.push(p.clone().add(new T.Vector3(0,height,0)))}
+   if(boardable&&q===0){const gap=points.findIndex(p=>p.z>-10.4);if(gap>1)curve(points.slice(0,gap),.045,0xcbba8e);if(points.length-gap>1)curve(points.slice(gap),.045,0xcbba8e)}else curve(points,.045,0xcbba8e);
   }
   // Cabin with individual dark glass windows, frames, roof trim and antenna.
   const cw=W*1.10,cz=L*.13,cd=L*.26;
@@ -133,6 +189,18 @@ export function createCoast(T,sharedModels) {
   }
   const coil=new T.Mesh(new T.TorusGeometry(.65,.1,8,24),mat(0xb1a27b));coil.rotation.x=Math.PI/2;coil.position.set(W*.5,2.91,-L*.36);g.add(coil);
   box(0,3.02,-L*.34,W*.35,.6,1.25,0x8b7652,g);cyl(0,3.6,-L*.34,.36,.6,0x516d70,g);
+  if(boardable){
+   // Visitor-accessible wooden deck. Only the visible cabin/mast/crates obstruct movement.
+   walkDecks.push((xx,zz)=>{const lx=-(zz-z),lz=xx-x,t=lz/L+.5;if(t<.06||t>.94||Math.abs(lx)>W*beam(t)-.32)return null;return sheer(t)-.15-.62});
+   const cabinX=x+cz;obstacle(cabinX,z,cd,cw);obstacle(x+mastZ,z,.35,.35);
+   for(const q of [-1,1])for(let i=0;i<3;i++){let zz=-L*.29+i*L*.065;obstacle(x+zz,z-q*W*.4,L*.052,W*.32)}
+   for(let q of [-1,1])obstacle(x+L*.34,z-q*W*.63,.75,.75);
+   obstacle(x-L*.34,z,1.25,W*.35);
+   // Offset ramp follows the timber sheer at the access opening.
+   const entryX=x-10.4,entryT=.5-10.4/L,entryZ=z-W*beam(entryT)+.48,entryY=sheer(entryT)-.15-.62;
+   walkRamp(entryX,104.7,.48,entryX,entryZ,entryY,2.6);
+   addRide('dhow','گردش دریایی با لنج',g,L,{x:entryX+105,z:104.3,radius:4.3},{x:entryX+105,z:101.7,yaw:0});
+  }
   return g
  }
  // City waterfront stalls, lighthouses and fishing craft.
@@ -141,8 +209,8 @@ export function createCoast(T,sharedModels) {
  staticArt('terminal',13,-228,54,false,0,0);staticArt('warehouse',19,-120,48,false,0,0);staticArt('industry',21,120,54,false,0,Math.PI/2);staticArt('hotel',-23,237,42,false,0,0);staticArt('civic',-24,28,36,false,0,0);
  for(const z of [-118,-70,35,90,153])crane(57,z);
  for(let j=0;j<4;j++)for(let i=0;i<5;i++)container(3+j*9,-59+i*18,[0x587a80,0x9c644c,0x966d47,0x627369][(i+j)%4]);
- sign('CITY MARINA',41,8,1,33,Math.PI/2);
- function lighthouse(x,z){cyl(x,8,z,3.6,16,0xe0d4b8);for(let y of [5,12])cyl(x,y,z,3.68,2.4,0xa35b50);cyl(x,17,z,4.5,2.1,0x314d5e);cyl(x,19,z,3.1,3.2,0xe7d5a5);const roof=new T.Mesh(new T.ConeGeometry(4.5,3.2,12),mat(0x314d5e));roof.position.set(x,22,z);group.add(roof)}
+ sign('MARINA →',55,1.65,5,1.6,Math.PI/2);
+ function lighthouse(x,z){obstacle(x,z,7.2,7.2);cyl(x,8,z,3.6,16,0xe0d4b8);for(let y of [5,12])cyl(x,y,z,3.68,2.4,0xa35b50);cyl(x,17,z,4.5,2.1,0x314d5e);cyl(x,19,z,3.1,3.2,0xe7d5a5);const roof=new T.Mesh(new T.ConeGeometry(4.5,3.2,12),mat(0x314d5e));roof.position.set(x,22,z);group.add(roof)}
  lighthouse(65,-323);lighthouse(924,365);
  // These are display models in independent museum-style scenic berths.
  // All sizes are arbitrary scene art units, not real vessel dimensions.
@@ -153,11 +221,22 @@ export function createCoast(T,sharedModels) {
   {id:1229,z:169,x:858,size:69,name:'NANCHANG'},
   {id:1232,z:275,x:859,size:57,name:'JAMARAN'}
  ];
- for(const e of exhibits){pier(880,e.z,20,e.size+19);staticArt(e.id,e.x,e.z,e.size,true,-.32);sign(e.name,899,5,e.z,31,-Math.PI/2);for(let z=e.z-e.size/2;z<e.z+e.size/2;z+=24)post(889,z)}
+ for(const [ei,e] of exhibits.entries()){pier(880,e.z,20,e.size+19);const exhibitHolder=staticArt(e.id,e.x,e.z,e.size,true,-.32);for(let z=e.z-e.size/2;z<e.z+e.size/2;z+=24)post(889,z);
+  // Connector from the dry quay over the former water gap.
+  walkRamp(897,e.z,.035,884,e.z,.48,5.2);
+  // Public museum promenade mounted independently alongside the art. It does not expose the model's systems.
+  const deckX=e.size>150?864:867,deckW=6,deckD=Math.min(34,e.size*.72),deckY=2.1;box(deckX,deckY-.26,e.z,deckW,.52,deckD,wood);addRect(deckX,e.z,deckW,deckD,deckY);
+  walkRamp(877,e.z,.48,deckX+deckW/2-.3,e.z,deckY,3.5);
+  addRide(ei===0?'carrier':'museum-'+ei,'گردش نمایشی '+e.name,exhibitHolder,e.size,{x:982,z:e.z,radius:5},{x:987,z:e.z,yaw:-Math.PI/2});
+  for(const q of [-1,1]){const rz=e.z+q*deckD/2;line([deckX-deckW/2,deckY+1,rz],[deckX+deckW/2,deckY+1,rz],.06,0x5d6e70)}
+  for(let z=e.z-deckD/2;z<=e.z+deckD/2;z+=3){line([deckX-deckW/2,deckY,z],[deckX-deckW/2,deckY+1,z],.065,0x5d6e70);cyl(deckX,deckY/2-0.5,z,.28,deckY+1.0,0x697879)}
+  line([deckX-deckW/2,deckY+1,e.z-deckD/2],[deckX-deckW/2,deckY+1,e.z+deckD/2],.065,0x5d6e70);
+ }
  for(const [id,x,z,s] of [['warehouse',970,-165,62],['industry',964,-44,58],['civic',947,86,46],['terminal',966,217,60],['medic',968,317,36]])if(typeof id==='string')staticArt(id,x,z,s,false,0,Math.PI/2);
  staticArt('residence',1031,91,36,false,0,0);staticArt('hotel',1043,-181,44,false,0,0);
  for(let z=-330;z<=330;z+=44)post(914,z);for(let i=0;i<4;i++){container(939+i*9,-92,0x6e8d92);container(939+i*9,-72,0xaa7652)}
- sign('NORTHWIND NAVAL EXHIBITION',925,8,-8,57,-Math.PI/2);
+ sign('MUSEUM ←',914,1.65,-8,1.6,-Math.PI/2);
+ sign('WATERFRONT',1035,1.65,308,1.6,0);
  for(const [x,z] of [[-60,-362],[-46,-302],[-20,350],[1035,358],[1055,-378]]){flat(x,z,24,15,0x738472,.08);for(let j=-1;j<2;j++){cyl(x+j*7,1.5,z,.28,3,0x605a48);const crown=new T.Mesh(new T.IcosahedronGeometry(2.4,1),mat(0x477061));crown.position.set(x+j*7,4,z);group.add(crown)}}
  // Organic shore silhouettes, with irregular ridgelines, rock strata and grass.
  // Keep scenic features behind the port and entirely away from the city/bridge.
@@ -187,15 +266,15 @@ export function createCoast(T,sharedModels) {
  }
  scenicRidge(-180,-384,165,205,34,16);
  scenicRidge(-186,588,165,165,28,27);
- scenicRidge(1106,-300,175,263,45,36);
- scenicRidge(1123,-96,155,220,40,45);
- scenicRidge(1118,117,194,245,49,54);
- scenicRidge(1111,317,172,210,39,63);
+ scenicRidge(1175,-300,115,245,33,36);
+ scenicRidge(1171,-96,116,200,32,45);
+ scenicRidge(1175,117,120,220,39,54);
+ scenicRidge(1178,317,116,200,35,63);
  // Weathered outcrops: asymmetric displaced low-poly stones with varied colors.
  const rockGeom=new T.IcosahedronGeometry(1,2),rockP=rockGeom.attributes.position;
  for(let i=0;i<rockP.count;i++){const x=rockP.getX(i),y=rockP.getY(i),z=rockP.getZ(i);const f=.83+.23*Math.sin(x*4.6+y*5.1-z*3.9)+.09*Math.sin(x*8.1-z*9.7);rockP.setXYZ(i,x*f,y*f,z*f)}
  rockGeom.computeVertexNormals();const boulders=new T.InstancedMesh(rockGeom,mat(0x818680,.96),36),dummy=new T.Object3D();
- for(let i=0;i<36;i++){const west=i<12;const z=west?(i<6?-430+rand()*100:542+rand()*92):-425+rand()*820;dummy.position.set(west?-162-rand()*14:1070+rand()*18,-.22,z);dummy.scale.set(2+rand()*8,1.8+rand()*5.2,2+rand()*7.7);dummy.rotation.set(rand()*.49,rand()*6.28,rand()*.46);dummy.updateMatrix();boulders.setMatrixAt(i,dummy.matrix);const shade=.79+rand()*.26;boulders.setColorAt(i,new T.Color(shade,shade,shade));}group.add(boulders);
+ for(let i=0;i<36;i++){const west=i<12;const z=west?(i<6?-430+rand()*100:542+rand()*92):-425+rand()*820;dummy.position.set(west?-162-rand()*14:1134+rand()*18,-.22,z);dummy.scale.set(2+rand()*8,1.8+rand()*5.2,2+rand()*7.7);dummy.rotation.set(rand()*.49,rand()*6.28,rand()*.46);dummy.updateMatrix();boulders.setMatrixAt(i,dummy.matrix);const shade=.79+rand()*.26;boulders.setColorAt(i,new T.Color(shade,shade,shade));}group.add(boulders);
  const views=[
   {label:'نمای بندر شهر',pos:[420,610,720],look:[475,0,0]},
   {label:'نمای ناو هواپیمابر',pos:[186,73,230],look:[28,0,20]},
@@ -214,6 +293,6 @@ export function createCoast(T,sharedModels) {
   harborLamp.emissiveIntensity=enabled?1.8:.04;
  }
  function setTime(seconds){waterUniforms.time.value=Number.isFinite(seconds)?seconds:0}
- function status(){return {loaded:count,failed,slots:slots.length,ships:5,fishingBoats:7,carrierArtScale:228,views:views.length}}
- return {group,views,load,aim,status,setNight,setTime};
+ function status(){return {loaded:count,failed,slots:slots.length,ships:5,fishingBoats:7,carrierArtScale:228,views:views.length,scenicRides:rides.size,activeRide}}
+ return {group,views,load,aim,status,setNight,setTime,walkSurface,walkBlocked,scenicRide};
 }

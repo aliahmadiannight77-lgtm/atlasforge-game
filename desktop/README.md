@@ -1,48 +1,60 @@
-# Operation Prism Windows x64
+# AtlasForge Prism Windows desktop app
+Version 1.0.1 introduces a dedicated desktop application. Windows users run
+**AtlasForge-Prism-Windows-x64.exe**, follow the per-user setup screen and launch
+**AtlasForge Prism** from Start or Desktop. No Edge/Chrome installation, separate
+console or web browser is required. The game window includes its own Chromium
+renderer and all arcade game assets locally. The game can be played offline;
+network access is needed only to check and fetch updates.
 
-The Windows launcher is a self-contained Go executable with the website assets
-embedded from `arcade/`. Start **AtlasForge-Prism-Windows-x64.exe**. It binds a
-local-only TCP4 host at `http://127.0.0.1:39873/` and opens the game in the
-installed Edge or Chrome browser's app-window mode. If the browser is not found,
-open that local address manually. Keep the launcher running while playing;
-Ctrl+C in its console stops it. The same stable origin and persistent dedicated
-browser profile at `%LOCALAPPDATA%\AtlasForge\Prism\BrowserProfile` preserve
-the game's existing localStorage settings and saves across normal launches.
-If the port is occupied, close the other instance; the launcher does not
-silently switch to another origin.
+The download is an x64 Windows GUI bootstrap containing a verified NSIS setup
+package. It launches the normal installer (no silent or administrator install)
+and automatically opens the installed version when rerun from the default
+installation path. The installed game is a separate Electron GUI executable.
+The application binds its private static asset host solely to 127.0.0.1:39873,
+never to a network interface. Closing the window shuts down its own host.
+A previous portable launcher must not be running on the same port.
 
-## Desktop updates
+## Save migration and updates
+The new dedicated profile is at
+`%LOCALAPPDATA%\AtlasForge\Prism\DesktopProfile`. The app attempts a one-time,
+stable snapshot of the dedicated old `BrowserProfile\Default\Local Storage\leveldb`
+database before initializing the new renderer. The original remains untouched.
+Close the old browser game before starting the new app so the database is not
+being changed; an unstable snapshot is rejected. If the new profile already
+contains saves, it is never overwritten by the automatic import. Uninstalling
+the game does not delete these saves.
 
-The in-game update button checks the canonical GitHub project release manifest.
-A user-confirmed update requests the local host, which independently checks the
-release version, exact project release download URL, SHA-256 and Windows x64
-executable format. The existing launcher is not modified during the download.
-A verified copy is staged in a temporary sibling folder, and a helper waits for
-the original process to exit before replacing the executable and reopening the
-game. Installation uses only the current user's permissions, so the location
-must be writable (no elevation or shell script). The old executable is retained
-as `previous.exe` in the staging folder as a recovery fallback. If a file move
-or start fails, the helper attempts to restore the old executable and writes
-its result to `update.log` in that folder. The embedded first-release manifest
-is intentionally a placeholder: published checksums are generated after the
-binaries are compiled and fetched from the project repository at runtime.
+The in-game update button uses the existing canonical release manifest and
+requires user confirmation. The host independently validates the release
+version, exact repository URL, SHA-256 and Windows executable format before
+opening setup. The x64 GUI wrapper also satisfies the prior Go launcher's
+x64-only validation and 256 MiB download limit if the packaged artifact is
+smaller than that cap. It verifies its embedded installer before extraction,
+and setup remains interactive. The installer stages a complete replacement and retains the previous installation as a recovery backup. The running game closes only after the verified
+installer is launched. Canceling setup leaves the previous installed app and
+profile intact; the user can reopen it from Start. The initial portable
+launcher remains documented in the legacy source and is not used by the new app.
 
 ## Build
+From the repository root, with Node/npm, official Go and NSIS (makensis) installed:
 
-Use an official Go toolchain and build the complete package, including
-the platform-specific updater helper:
-
-```powershell
-$env:CGO_ENABLED = "0"
-$env:GOOS = "windows"
-$env:GOARCH = "amd64"
-go build -trimpath -ldflags="-s -w -X main.version=1.0.0" -o AtlasForge-Prism-Windows-x64.exe .
+```bash
+./desktop/build-windows.sh /path/to/output
 ```
 
-`--version` prints the compiled version. `--no-open` serves locally without
-opening a browser. `go test ./...` checks version, URL/checksum validation,
-same-origin guards, token verification and request handling. A Linux build of the
-same package can exercise the local static host and API; it intentionally returns
-501 for Windows-specific update installation. The Windows executable runs on
-Windows x64; Linux loopback testing is not a substitute for a Windows-host
-installation/restart smoke test.
+The script stages only the safe bundled arcade game content and pinned desktop
+dependencies, runs the host/profile test, produces a native per-user NSIS setup (no Wine required) and
+builds a Windows GUI x64 executable embedding its SHA-256-verified bytes.
+It prints the outer release artifact's SHA-256 for the GitHub manifest. The
+package's version and `electron/desktop-version.txt` must match before build.
+The release's canonical hash is added to the repository manifest **after**
+building; do not rebuild with a self-referencing hash.
+
+For a non-installing preview, unpack the app directory and run the game
+executable with `--prism-preview`; this uses a separate preview profile and
+disables native update installation. Do not run preview concurrently with the
+normal app because they intentionally share the stable local port.
+
+The unsigned setup may display a Windows SmartScreen prompt; do not disable
+Windows security. Validate the official release SHA-256 before installing.
+Linux host tests do not substitute for a Windows installation/restart test.

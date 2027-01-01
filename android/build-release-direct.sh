@@ -29,7 +29,7 @@ fi
   "$WORK/classes.jar" "$K/kotlin-stdlib-2.0.21.jar"
 "$BT/aapt2" compile --dir "$ROOT/android/app/src/main/res" -o "$WORK/resources.zip"
 "$BT/aapt2" link -I "$SDK" --manifest "$ROOT/android/app/src/main/AndroidManifest.xml" \
-  --min-sdk-version 24 --target-sdk-version 35 --version-code 10000 --version-name 1.0.0 \
+  --min-sdk-version 24 --target-sdk-version 35 --version-code 10001 --version-name 1.0.1 \
   --compile-sdk-version-code 35 --compile-sdk-version-name 15 \
   -A "$WORK/assets" -o "$WORK/unsigned.apk" "$WORK/resources.zip"
 zip -q -j -0 "$WORK/unsigned.apk" "$WORK/dex/"*.dex

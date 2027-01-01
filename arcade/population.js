@@ -52,8 +52,8 @@ export function createPopulation(T,sharedModels){
  for(const sx of [-1,1])for(const sz of [-1,1])walkRoutes.push(cityLoop([[sx*10.25,sz*10.25],[sx*41.9,sz*10.25],[sx*41.9,sz*40.9],[sx*10.25,sz*40.9]],1.1));
  // These promenade loops extend into the outer city and leave the existing
  // central roadway clear. Small curb pads are additional decorative paths.
- for(const sx of [-1,1]){walkRoutes.push(cityLoop([[sx*10.25,-91],[sx*10.25,-55],[sx*12.9,-55],[sx*12.9,-91]],1.1));walkRoutes.push(cityLoop([[sx*10.25,55],[sx*10.25,91],[sx*12.9,91],[sx*12.9,55]],1.1))}
- const crossingRoutes=[cityLoop([[-10.25,53],[10.25,53],[10.25,55.2],[-10.25,55.2]],.6),cityLoop([[-10.25,-53],[10.25,-53],[10.25,-55.2],[-10.25,-55.2]],.6)];
+ for(const sx of [-1,1]){walkRoutes.push(cityLoop([[sx*10.25,-91],[sx*10.25,-55],[sx*11.75,-55],[sx*11.75,-91]],.65));walkRoutes.push(cityLoop([[sx*10.25,55],[sx*10.25,91],[sx*11.75,91],[sx*11.75,55]],.65))}
+ const crossingRoutes=[cityLoop([[-10.25,53],[10.25,53],[10.25,54.4],[-10.25,54.4]],.45),cityLoop([[-10.25,-53],[10.25,-53],[10.25,-54.4],[-10.25,-54.4]],.45)];
  const people=[],cars=[];
  for(let r=0;r<walkRoutes.length;r++){const route=walkRoutes[r],count=r<4?5:3;for(let i=0;i<count;i++)people.push({route,s:route.length*(i+.12)/count,initial:route.length*(i+.12)/count,rate:random(.94,1.48),height:random(.93,1.08),phase:rand()*TAU,shirt:[0x5e8296,0x9c715d,0x648577,0x887993,0xc0a67c,0x505e72,0x90a39f,0x8f6250][Math.floor(rand()*8)],pants:[0x334552,0x47534d,0x565665,0x51514b][Math.floor(rand()*4)],skin:[0xdab298,0xb58268,0xe5c8a8,0x9b7059,0xc89b7b][Math.floor(rand()*5)],hair:[0x4e3f35,0x2c2a27,0x726048,0x967c5a][Math.floor(rand()*4)],crossing:false,p:{},waiting:false})}
  for(let r=0;r<crossingRoutes.length;r++){const route=crossingRoutes[r];for(let i=0;i<2;i++)people.push({route,s:i*route.length/2+2,initial:i*route.length/2+2,rate:random(1.03,1.22),height:random(.96,1.04),phase:i*Math.PI,shirt:i?0x9b6857:0x728fa3,pants:0x424d58,skin:i?0xb68e79:0xd9b69a,hair:0x4a352f,crossing:true,p:{},waiting:false})}
@@ -80,7 +80,7 @@ export function createPopulation(T,sharedModels){
  for(const [x,z] of signalSites){
   for(const [sx,sz,vertical] of [[-1,-1,true],[1,1,false]]){
    const xx=x+sx*(x===0?9.65:5.65),zz=z+sz*(z===0?9.65:5.65);
-   staticBox(xx,1.42,zz,.16,2.84,.16,signalPole);
+   const pole=staticBox(xx,1.47,zz,.16,2.84,.16,signalPole);pole.userData.walkBlock=true;pole.userData.walkRadius=.13;
    const signal=new T.Group();signal.position.set(xx,2.67,zz);signal.rotation.y=vertical?0:Math.PI/2;group.add(signal);
    const shell=new T.Mesh(unitBox,signalDark);shell.scale.set(.43,.90,.27);signal.add(shell);
    const lamps=[];for(let j=0;j<3;j++){const o=new T.Mesh(sphere,[lampRed,lampAmber,lampGreen][j]);o.position.set(0,.27-j*.26,.16);o.scale.set(.125,.125,.07);signal.add(o);lamps.push(o)}
@@ -94,7 +94,7 @@ export function createPopulation(T,sharedModels){
  function segment(mesh,i,p,a,b,r){point(p,a[0],a[1],a[2],tmpA);point(p,b[0],b[1],b[2],tmpB);dummy.position.copy(tmpA).lerp(tmpB,.5);tmpB.sub(tmpA);const l=tmpB.length();dummy.quaternion.setFromUnitVectors(axis,tmpB.normalize());dummy.scale.set(r,l,r);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix)}
  function wheel(mesh,i,p,x,y,z,r,width,spin){point(p,x,y,z,dummy.position);dummy.rotation.set(0,p.yaw,Math.PI/2,'YXZ');qRot.setFromAxisAngle(axis,spin);dummy.quaternion.multiply(qRot);dummy.scale.set(r,width,r);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix)}
  function drawPeople(){for(let i=0;i<n;i++){
-  const person=people[i],p=person.p,k=person.height,y=.06,bob=person.waiting?0:.027*Math.sin(person.phase*2),hip=.82*k+bob,shoulder=1.32*k+bob;
+  const person=people[i],p=person.p,k=person.height,y=person.crossing&&Math.abs(p.x)<9?.027:.105,bob=person.waiting?0:.027*Math.sin(person.phase*2),hip=.82*k+bob,shoulder=1.32*k+bob;
   local(human.torso,i,p,0,y+1.13*k+bob,0,.36*k,.40*k,.22*k);local(human.waist,i,p,0,y+.86*k+bob,0,.30*k,.18*k,.19*k);
   local(human.neck,i,p,0,y+1.42*k+bob,0,.064*k,.13*k,.064*k);local(human.head,i,p,0,y+1.59*k+bob,.014,.142*k,.174*k,.145*k);local(human.hair,i,p,0,y+1.68*k+bob,-.018,.145*k,.095*k,.148*k);
   for(let j=0;j<2;j++){const side=j?1:-1,phase=person.phase+j*Math.PI,step=person.waiting?0:.22*Math.sin(phase),lift=person.waiting?0:Math.max(0,Math.cos(phase))*.13;
@@ -106,7 +106,7 @@ export function createPopulation(T,sharedModels){
    segment(human.arms,i*4+j*2,p,[sx,sy,0],elbow,.059*k);segment(human.arms,i*4+j*2+1,p,elbow,hand,.049*k);
    local(human.hands,i*2+j,p,hand[0],hand[1]-.035*k,hand[2],.056*k,.079*k,.049*k);
   }
-  local(peopleShadows,i,p,0,.061,0,.30*k,1,.37*k);
+  local(peopleShadows,i,p,0,y+.008,0,.30*k,1,.37*k);
  }}
  function drawCars(){for(let i=0;i<m;i++){const c=cars[i],p=c.pose,van=c.van,w=van?1.84:1.72,len=van?4.35:4.06,cy=van?1.18:1.02;
   local(vehicle.body,i,p,0,.62,0,w,.77,len);

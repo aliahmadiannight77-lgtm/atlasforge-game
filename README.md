@@ -1,6 +1,6 @@
 # OPERATION PRISM · AtlasForge Game
 
-**Version 1.0.0 — first public preview.** A fictional three-dimensional
+**Version 1.0.1 — exploration and desktop update.** A fictional three-dimensional
 world and arcade exploration game using original AtlasForge 3D visual models.
 
 - [Play in your browser](https://atlasforge-game.codebox-lab.workers.dev/)
@@ -10,23 +10,24 @@ world and arcade exploration game using original AtlasForge 3D visual models.
 ## Features
 - First-person exploration with city, forests, mountains, a suspension bridge,
   large bay, two harbors, a fictional airfield exhibit and underground art gallery.
-- Civilian pedestrians, decorative vehicle traffic, weather and time-of-day,
+- Continuous bridge ramps, connected streets, road curbs and traffic signs, mixed woodland, walkable public waterfront and a scenic road tunnel.
+- Fictional scenic rides aboard visual ship exhibits with generic game movement and safe dock return.
+- Civilian pedestrians, decorative vehicle traffic, weather and a 36-minute automatic time-of-day cycle,
   procedural environmental sounds, minimap, local progress and accessibility/UI settings.
 - Optional fictional arcade missions, independent from exploration.
 - Local save data; in-app update checks and user-approved updates from verified
   release artifacts. Android installation prompts are handled by the OS.
-- All military-themed assets are stylized static exhibits; no real weapon
+- Military-themed assets are visual exhibits; scenic movement is purely fictional, with no real weapon
   control, targeting, launch-system or operational military simulation.
 
 ## Controls
-WASD or arrow keys to move, Shift to run, mouse/touch drag to look.
+WASD or arrow keys to move, Shift to run, click to enable mouse look, Esc to release the mouse; touch drag on mobile. Press E near the gallery entrance or a scenic ride to enter or exit.
 Select a region from the exploration menu. Change the weather, audio and
 graphics in Settings, or pause the scene for a screenshot.
 
 ## Platforms
 - **Web:** HTML, CSS, JavaScript and WebGL. Served from `arcade/` on Cloudflare.
-- **Windows:** local Go executable with embedded WebGL game and dedicated
-  browser profile. No remote gameplay server required.
+- **Windows:** installable 64-bit standalone Electron desktop application with a local bundled WebGL world, Start menu and desktop shortcuts, Apps uninstall entry, dedicated game profile and verified update installer. No external browser, console window or remote gameplay server required. The installer is unsigned; the operating system may show a publisher warning. See [desktop build notes](desktop/README.md).
 - **Android:** Kotlin native app host with hardware-accelerated WebView
   rendering the same bundled WebGL game. Native Android installation
   confirmation is required for APK upgrades.

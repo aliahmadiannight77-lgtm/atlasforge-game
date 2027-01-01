@@ -1,0 +1,68 @@
+{
+  "name": "atlasforge-prism-desktop",
+  "version": "1.0.1",
+  "private": true,
+  "productName": "AtlasForge Prism",
+  "description": "Offline fictional 3D exploration game",
+  "main": "main.cjs",
+  "author": "AtlasForge",
+  "devDependencies": {
+    "electron": "45.8.3",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.atlasforge.prism.desktop",
+    "asar": true,
+    "files": [
+      "main.cjs",
+      "host.cjs",
+      "profile.cjs",
+      "package.json",
+      "prism.png"
+    ],
+    "extraResources": [
+      {
+        "from": "arcade",
+        "to": "arcade",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "desktop-version.txt",
+        "to": "desktop-version.txt"
+      }
+    ],
+    "directories": {
+      "output": "out"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "signAndEditExecutable": false,
+      "artifactName": "AtlasForge-Prism-Windows-x64.exe",
+      "icon": "prism.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": false,
+      "allowToChangeInstallationDirectory": true,
+      "deleteAppDataOnUninstall": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "runAfterFinish": true,
+      "installerIcon": "prism.ico",
+      "uninstallerIcon": "prism.ico",
+      "differentialPackage": false,
+      "packElevateHelper": false,
+      "useZip": true
+    }
+  }
+}

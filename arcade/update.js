@@ -3,7 +3,7 @@ export const MANIFEST_URL = 'https://raw.githubusercontent.com/' + REPO + '/main
 const RELEASE_PREFIX = 'https://github.com/' + REPO + '/releases/download/';
 const CHECK_INTERVAL = 15 * 60 * 1000;
 const TIMEOUT = 8000;
-export const PRISM_VERSION = '1.0.0';
+export const PRISM_VERSION = '1.0.1';
 const parseVersion = value => typeof value === 'string' && /^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$/.test(value) ? value.split('.').map(Number) : null;
 export function compareVersions(a,b) {
   const x=parseVersion(a),y=parseVersion(b);

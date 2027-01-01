@@ -66,8 +66,32 @@ export function createLandscape(T,models){
   curve(bridge,pts,.56,0x9dbac0,130);
   for(let x=left+18;x<right-10;x+=18){let y;if(x<towers[0])y=23+50*((x-left)/(towers[0]-left))**2;else if(x>towers[1])y=23+50*((right-x)/(right-towers[1]))**2;else y=31+42*(2*(x-towers[0])/(towers[1]-towers[0])-1)**2;beam(bridge,[x,deckY,zBridge+q*9.7],[x,y,z],.11,0x8ba9ae,5)}
  }
- function ramp(x0,x1,y0,y1){const dx=x1-x0,dy=y1-y0,s=Math.hypot(dx,dy);const o=box(bridge,(x0+x1)/2,(y0+y1)/2-1,zBridge,s,2,tw,road);o.rotation.z=Math.atan2(dy,dx);for(const q of [-1,1]){const rail=box(bridge,(x0+x1)/2,(y0+y1)/2+.23,zBridge+q*9.9,s,.18,.38,steel);rail.rotation.z=o.rotation.z}}
- ramp(73,left,1,deckY);ramp(right,1100,deckY,1);panel(bridge,'PRISM SUSPENSION',left+14,deckY+8,zBridge-9,34,Math.PI/2);
+ const rampStart=73,rampEnd=1100;
+ const ease=t=>t*t*(3-2*t);
+ function bridgeHeight(x){if(x>=left&&x<=right)return deckY;if(x>=rampStart&&x<left)return .08+(deckY-.08)*ease((x-rampStart)/(left-rampStart));if(x>right&&x<=rampEnd)return .08+(deckY-.08)*ease((rampEnd-x)/(rampEnd-right));return null}
+ function ramp(x0,x1){
+  // A continuous curved deck, with a matching concrete retaining underside and verge.
+  const n=36;
+  function strip(z0,z1,offset,material){
+   const v=[],uv=[],ind=[];
+   for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,y=bridgeHeight(x)+offset;v.push(x,y,zBridge+z0,x,y,zBridge+z1);uv.push(i/4,0,i/4,1);if(i<n){const k=i*2;ind.push(k,k+1,k+2,k+1,k+3,k+2)}}
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ind);g.computeVertexNormals();const o=new T.Mesh(g,material);o.material.side=T.DoubleSide;o.receiveShadow=true;bridge.add(o)
+  }
+  strip(-10,10,0,road);
+  strip(-10,-7.4,.10,mat(0xaeb5b2));strip(7.4,10,.10,mat(0xaeb5b2));
+  for(const q of [-1,1]){
+   strip(q*7.4-.07,q*7.4+.07,.13,mat(0xeee4c8));
+   const v=[],ind=[];
+   for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,y=bridgeHeight(x);v.push(x,Math.min(-.12,y-1.7),zBridge+q*10,x,y,zBridge+q*10);if(i<n){const k=i*2;ind.push(k,k+1,k+2,k+1,k+3,k+2)}}
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(ind);g.computeVertexNormals();const m=new T.Mesh(g,new T.MeshStandardMaterial({color:0x828f8e,roughness:.93,side:T.DoubleSide}));bridge.add(m);
+   for(let x=x0+8;x<x1;x+=19){const y=bridgeHeight(x);batchBox(bridge,x,y+.65,zBridge+q*9.93,.19,1.2,.19,iron)}
+  }
+  for(let x=x0+8;x<x1-2;x+=12){const y=bridgeHeight(x);batchBox(bridge,x,y+.025,zBridge,6,.025,.19,mat(0xdfe2cc));}
+ }
+ ramp(rampStart,left);ramp(right,rampEnd);
+ // Small directional road placards instead of suspended billboard.
+ function roadsideSign(x,z,text,rotation=0){box(outdoors,x,1.2,z,.13,2.4,.13,steel);panel(outdoors,text,x,2.47,z,2.8,rotation)}
+ roadsideSign(62,366,'PRISM BRIDGE',Math.PI/2);roadsideSign(1112,366,'EAST COAST',Math.PI/2);
  // Broad meadow landscape, with a gently varied surface rather than flat beige.
  const meadow=document.createElement('canvas');meadow.width=meadow.height=512;const mc=meadow.getContext('2d');mc.fillStyle='#859378';mc.fillRect(0,0,512,512);
  for(let i=0;i<1900;i++){const x=rng()*512,z=rng()*512,rad=3+rng()*32,g=mc.createRadialGradient(x,z,0,x,z,rad);g.addColorStop(0,i%2?'rgba(72,96,64,.14)':'rgba(160,157,114,.14)');g.addColorStop(1,'rgba(95,110,75,0)');mc.fillStyle=g;mc.fillRect(x-rad,z-rad,2*rad,2*rad)}
@@ -75,10 +99,12 @@ export function createLandscape(T,models){
  slab(outdoors,-446,-125,1240,1510,new T.MeshStandardMaterial({map:meadowMap,roughness:1}),-.37);
  // Scenic connecting roads, generous curving verges and painted dividing lines.
  const roadPaths=[
-  [[0,98],[7,145],[28,228],[45,302],[48,380],[73,380]],
-  [[48,380],[-5,374],[-77,357],[-130,355],[-208,355]],
+  [[0,98],[7,145],[28,228],[45,302],[48,360],[48,380],[73,380]],
+  [[48,380],[-5,374],[-77,357],[-130,355],[-203,355]],
   [[-652,355],[-720,355],[-790,355],[-807,400],[-790,510]],
-  [[-110,-47],[-124,-59],[-140,-111],[-130,-150],[-190,-223]]
+  [[-110,-47],[-124,-59],[-140,-111],[-130,-150],[-190,-223]],
+  [[1100,380],[1130,380],[1145,345],[1145,300]],
+  [[-157,355],[-157,339],[-155,323]]
  ];
  const roadSegments=[];
  function scenicRoad(points,width){
@@ -89,7 +115,8 @@ export function createLandscape(T,models){
    for(let i=0;i<=segments;i++){let t=i/segments,x=c.getPoint(t),d=c.getTangent(t),n=new T.Vector3(-d.z,0,d.x).normalize();for(const q of [-1,1]){const a=x.clone().addScaledVector(n,offset+q*half);pos.push(a.x,y,a.z);uv.push(t*c.getLength()/24,(q+1)/2)}if(i<segments){const k=i*2;inds.push(k,k+2,k+1,k+1,k+2,k+3)}}
    const geom=new T.BufferGeometry();geom.setAttribute('position',new T.Float32BufferAttribute(pos,3));geom.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geom.setIndex(inds);geom.computeVertexNormals();const m2=new T.Mesh(geom,m);m2.material.side=T.DoubleSide;m2.receiveShadow=true;outdoors.add(m2)
   }
-  ribbon(width/2+1.3,.064,mat(0x8c9389));ribbon(width/2,.078,road);
+  ribbon(width/2+1.3,.064,mat(0x9b9b8b));ribbon(width/2,.078,road);
+  for(const q of [-1,1])ribbon(.20,.115,mat(0xb3b4ac),q*(width/2+1.06));
   for(const q of [-1,1])ribbon(.12,.095,mat(0xe2e1cb),q*(width/2-.65));
   const len=c.getLength();for(let i=6;i<len-4;i+=13){const t=i/len,p=c.getPointAt(t),d=c.getTangentAt(t);batchBox(outdoors,p.x,.103,p.z,6,.018,.24,mat(0xd9d9c3),0,-Math.atan2(d.z,d.x),0)}
   for(let i=20;i<len-12;i+=48){const t=i/len,p=c.getPointAt(t),d=c.getTangentAt(t),n=new T.Vector3(-d.z,0,d.x).normalize(),xx=p.x+n.x*(width/2+1.25),zz=p.z+n.z*(width/2+1.25);
@@ -98,7 +125,7 @@ export function createLandscape(T,models){
   }
   const sampled=c.getPoints(segments);for(let i=1;i<sampled.length;i++)roadSegments.push([sampled[i-1].x,sampled[i-1].z,sampled[i].x,sampled[i].z,width/2+6])
  }
- [14,15,13,14].forEach((w,i)=>scenicRoad(roadPaths[i],w));
+ [20,14,16,14,20,7].forEach((w,i)=>scenicRoad(roadPaths[i],w));
  flushBatches();
  // The road routes and height metadata are provided to the art-only pedestrian explorer.
  const mountainSurfaces=[];
@@ -114,79 +141,125 @@ export function createLandscape(T,models){
    const ridge=1-Math.abs(Math.sin(u*5.5+v*2.7+fbm(u*4,v*4)*1.1));
    const peaks=.55+.28*ridge+.22*Math.cos(u*3.8-v*4.1)+.27*fbm(u*5,v*5);
    const crag=fbm(x*.045,z*.045)*.10+fbm(x*.15,z*.15)*.038;
-   const h=Math.max(0,Math.pow(edge,.82)*peak*(peaks+crag));p.setY(i,Math.max(.02,h));
+   let h=Math.max(0,Math.pow(edge,.82)*peak*(peaks+crag));
+   // Carve the visual road entrance at the low foothills, leaving the mountain roof intact.
+   const wx=x+cx,wz=z+cz;if(Math.abs(wz-355)<14 && (wx<-655||wx>-203))h*=Math.min(1,Math.max(0,(Math.abs(wz-355)-10)/4));
+   p.setY(i,Math.max(.02,h));
    const r=Math.min(1,h/peak),strata=fbm(x*.10,z*.10)*.15,blend=(e0,e1,t)=>Math.max(0,Math.min(1,(t-e0)/(e1-e0)));
    const c=soil.clone().lerp(grass,blend(.015,.17,r)).lerp(rock,blend(.27,.58,r+strata)).lerp(snow,blend(.70,.93,r+strata*.8));if(h>peak*.035)c.multiplyScalar(.91+noise(x*.13,z*.13)*.15);colors.push(c.r,c.g,c.b)
   }
-  const clean=[];for(let i=0;i<geom.index.count;i+=3){const a=geom.index.getX(i),b=geom.index.getX(i+1),c=geom.index.getX(i+2);const x=(p.getX(a)+p.getX(b)+p.getX(c))/3+cx,z=(p.getZ(a)+p.getZ(b)+p.getZ(c))/3+cz,h=(p.getY(a)+p.getY(b)+p.getY(c))/3;if(Math.max(p.getY(a),p.getY(b),p.getY(c))<.28)continue;if(Math.abs(z-355)<12&&h<15&&((x>-245&&x<-190)||(x>-675&&x<-610)))continue;clean.push(a,b,c)}
+  const clean=[];for(let i=0;i<geom.index.count;i+=3){const a=geom.index.getX(i),b=geom.index.getX(i+1),c=geom.index.getX(i+2);const x=(p.getX(a)+p.getX(b)+p.getX(c))/3+cx,z=(p.getZ(a)+p.getZ(b)+p.getZ(c))/3+cz,h=(p.getY(a)+p.getY(b)+p.getY(c))/3;if(Math.max(p.getY(a),p.getY(b),p.getY(c))<.28)continue;/* keep the upper terrain while the low road cavity is open */if(Math.abs(z-355)<11.2&&x>-661&&x<-197&&h<16.5)continue;clean.push(a,b,c)}
   geom.setIndex(clean);geom.setAttribute('color',new T.Float32BufferAttribute(colors,3));geom.computeVertexNormals();
   const cv=document.createElement('canvas');cv.width=cv.height=256;const ctx=cv.getContext('2d');ctx.fillStyle='#b7b8b0';ctx.fillRect(0,0,256,256);for(let i=0;i<16000;i++){const q=110+rng()*100;ctx.fillStyle='rgba('+q+','+q+','+(q-6)+','+(rng()*.28)+')';ctx.fillRect(rng()*256,rng()*256,1+rng()*3,1+rng()*2)}const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(18,18);
-  const m=new T.Mesh(geom,new T.MeshStandardMaterial({vertexColors:true,map:tex,roughness:.99}));m.position.set(cx,-.24,cz);m.userData.walkTerrain=true;outdoors.add(m);mountainSurfaces.push({cx,cz,w,d,N,p});return m
+  const m=new T.Mesh(geom,new T.MeshStandardMaterial({vertexColors:true,map:tex,roughness:.99,side:T.DoubleSide}));m.position.set(cx,-.24,cz);m.userData.walkTerrain=true;outdoors.add(m);mountainSurfaces.push({cx,cz,w,d,N,p});return m
  }
  mountain(-447,355,480,340,198,6);mountain(-733,430,310,280,145,12);mountain(-380,585,380,220,155,3);mountain(-830,-76,300,330,133,11);
- // Instanced pine woodland, expanded into the surrounding meadow and foothills.
- // Three detailed foliage layers and a single trunk batch keep draw calls low.
- const treeTarget=4200;
- const trunk=new T.InstancedMesh(new T.CylinderGeometry(.22,.39,3.8,6),mat(0x655341),treeTarget);
- const crown=new T.InstancedMesh(new T.ConeGeometry(2.7,5.7,8),mat(0x6d8c64),treeTarget);
- const crown2=new T.InstancedMesh(new T.ConeGeometry(2.15,5.2,8),mat(0x75976f),treeTarget);
- const crown3=new T.InstancedMesh(new T.ConeGeometry(1.6,4.4,8),mat(0x799b72),treeTarget);
- const dummy=new T.Object3D(),cc1=new T.Color(),cc2=new T.Color();let count=0,attempt=0;
+ // Mixed woodland: jagged branch-tip silhouettes, asymmetrical crowns and
+ // low shrubs, all instanced. No regular cones; placement follows gentle terrain.
+ const treeTarget=4200,walkColliders=[],galleryColliders=[];
+ const trunk=new T.InstancedMesh(new T.CylinderGeometry(.18,.42,4.7,7),mat(0x76634c),treeTarget);
+ function pineGeometry(seed){const pos=[],indices=[],rings=[[.02,0.08],[.92,.15],[.66,.45],[.99,.38],[.52,.72],[.74,.65],[.38,.94],[.02,1.6]],N=12;
+  for(let j=0;j<rings.length;j++){const [r,y]=rings[j];for(let i=0;i<N;i++){const a=i*2*Math.PI/N,v=.83+.23*Math.sin(i*2.7+j+seed)+.09*Math.cos(i*6+j*1.7),rr=r*v;pos.push(Math.cos(a)*rr*2.65,y*3.1-1.6+.18*Math.sin(i*3.3+j*2+seed),Math.sin(a)*rr*2.65)}}
+  for(let j=0;j<rings.length-1;j++)for(let i=0;i<N;i++){const a=j*N+i,b=j*N+(i+1)%N,c=a+N,d=b+N;indices.push(a,b,c,b,d,c)}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(indices);g.computeVertexNormals();return g
+ }
+ function joinedLobes(lobes){const pos=[];for(const [x,y,z,sx,sy,sz] of lobes){const g=new T.IcosahedronGeometry(1,1),p=g.attributes.position;for(let i=0;i<p.count;i++){const v=1+.13*Math.sin(p.getX(i)*13+p.getY(i)*19+p.getZ(i)*17);pos.push(x+p.getX(i)*sx*v,y+p.getY(i)*sy*v,z+p.getZ(i)*sz*v)}g.dispose()}const m=new T.BufferGeometry();m.setAttribute('position',new T.Float32BufferAttribute(pos,3));m.computeVertexNormals();return m}
+ const pineMat=new T.MeshStandardMaterial({color:0x9cae89,roughness:.95,side:T.DoubleSide});
+ const crown=new T.InstancedMesh(pineGeometry(1),pineMat,treeTarget);
+ const crown2=new T.InstancedMesh(pineGeometry(6),pineMat,treeTarget);
+ const leaf=new T.InstancedMesh(joinedLobes([[-1.2,-.5,.4,2.7,2.2,2.2],[1.4,.4,-.2,2.55,2.4,2.55],[0,1.6,.5,2.4,2.6,2.3],[.2,.1,1.5,2.35,2.0,2.35]]),mat(0xa1ae7d),treeTarget);
+ const dummy=new T.Object3D(),cc1=new T.Color(),cc2=new T.Color();let count=0,pineCount=0,leafCount=0,attempt=0;
+ function isTunnel(x,z){return x>=-666&&x<=-194&&Math.abs(z-355)<=7.4}
  function groundHeight(x,z){
-  if(Math.abs(z-zBridge)<=tw*.5+1){
-   if(x>=left&&x<=right)return deckY;
-   if(x>=73&&x<left)return 1+19*(x-73)/(left-73);
-   if(x>right&&x<=1100)return 20-19*(x-right)/(1100-right)
-  }
+  if(Math.abs(z-zBridge)<=tw*.5+1){const y=bridgeHeight(x);if(y!==null)return y}
+  if(isTunnel(x,z))return .08;
   let h=0;
   for(const m of mountainSurfaces){const u=(x-m.cx)/m.w+.5,v=(z-m.cz)/m.d+.5;if(u<0||u>1||v<0||v>1)continue;
    const ux=u*m.N,vz=v*m.N,i=Math.min(m.N-1,Math.floor(ux)),j=Math.min(m.N-1,Math.floor(vz)),a=ux-i,b=vz-j,k=j*(m.N+1)+i;
    const s00=m.p.getY(k),s10=m.p.getY(k+1),s01=m.p.getY(k+m.N+1),s11=m.p.getY(k+m.N+2);
-   h=Math.max(h,(s00*(1-a)+s10*a)*(1-b)+(s01*(1-a)+s11*a)*b-.24)
+   const interpolated=a+b<=1?s00+(s10-s00)*a+(s01-s00)*b:s11+(s01-s11)*(1-a)+(s10-s11)*(1-b);
+   h=Math.max(h,interpolated-.24)
   }
   return h
  }
- function roadClear(x,z){
-  for(const [ax,az,bx,bz,w] of roadSegments){const dx=bx-ax,dz=bz-az,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1)));if(Math.hypot(x-ax-t*dx,z-az-t*dz)<w)return false}return true
- }
+ function roadClear(x,z){for(const [ax,az,bx,bz,w] of roadSegments){const dx=bx-ax,dz=bz-az,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1)));if(Math.hypot(x-ax-t*dx,z-az-t*dz)<w)return false}return true}
+ const occupancy=new Map(),gridSize=8;
+ function freeTree(x,z,minDist){const a=Math.floor(x/gridSize),b=Math.floor(z/gridSize);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const q of occupancy.get((a+i)+':'+(b+j))||[])if(Math.hypot(x-q[0],z-q[1])<minDist)return false;return true}
+ function markTree(x,z){const k=Math.floor(x/gridSize)+':'+Math.floor(z/gridSize),arr=occupancy.get(k)||[];arr.push([x,z]);occupancy.set(k,arr)}
  function sampleForest(){
-  // Independent foliage clusters, separated from the roads, museum buildings and bridge.
-  let x=-1040+rng()*1060,z=-875+rng()*1480;
+  let x=-1040+rng()*1060,z=-725+rng()*1370;
   if(x>-148&&z>-154&&z<153)return null;
   if(x>-760&&x<-128&&z>-700&&z<-160)return null;
-  if(x>-206&&Math.abs(z-355)<32)return null;
-  if(x>-670&&x<-176&&Math.abs(z-355)<19)return null;
+  if(x>-690&&x<-176&&Math.abs(z-355)<26)return null;
+  if(Math.abs(x+155)<16&&Math.abs(z-323)<20)return null;
   if(!roadClear(x,z))return null;
-  // Keep patches of meadow and natural clearings.
-  const woodland=.64+.20*Math.sin(x*.017+Math.sin(z*.014)*2)+.12*Math.cos(z*.024-x*.008);
+  const woodland=.65+.22*Math.sin(x*.017+Math.sin(z*.014)*2)+.10*Math.cos(z*.024-x*.008);
   if(rng()>woodland)return null;
-  const h=groundHeight(x,z);
-  if(h>61||h>20&&rng()>.47)return null;return [x,z,h]
+  const h=groundHeight(x,z),slope=Math.max(Math.abs(groundHeight(x-4,z)-h),Math.abs(groundHeight(x+4,z)-h),Math.abs(groundHeight(x,z-4)-h),Math.abs(groundHeight(x,z+4)-h));
+  // Keep vegetation off steep/craggy rocks and portal roofs; permit only gentle foothills.
+  if(h>17||slope>1.8||h>7&&rng()>.40)return null;
+  return [x,z,h]
  }
- while(count<treeTarget&&attempt++<35000){const point=sampleForest();if(!point)continue;let [x,z,h]=point;
-  const scale=.58+rng()*1.35,lean=(rng()-.5)*.045;
-  dummy.rotation.set(lean,rng()*Math.PI*2,lean);dummy.scale.setScalar(scale);
-  dummy.position.set(x,h+1.85*scale,z);dummy.updateMatrix();trunk.setMatrixAt(count,dummy.matrix);
-  dummy.position.y=h+4.4*scale;dummy.updateMatrix();crown.setMatrixAt(count,dummy.matrix);
-  dummy.position.y=h+6.7*scale;dummy.updateMatrix();crown2.setMatrixAt(count,dummy.matrix);
-  dummy.position.y=h+8.65*scale;dummy.updateMatrix();crown3.setMatrixAt(count,dummy.matrix);
-  cc1.setHSL(.27+rng()*.075,.29+rng()*.21,.29+rng()*.17);cc2.copy(cc1).multiplyScalar(1.16);crown.setColorAt(count,cc1);crown2.setColorAt(count,cc2);cc2.multiplyScalar(1.12);crown3.setColorAt(count,cc2);count++
+ while(count<treeTarget&&attempt++<65000){const point=sampleForest();if(!point)continue;let [x,z,h]=point;
+  const scale=.6+rng()*1.25,lean=(rng()-.5)*.045,rot=rng()*Math.PI*2,broad=rng()<.32;
+  if(!freeTree(x,z,3.9+scale))continue;markTree(x,z);
+  dummy.rotation.set(lean,rot,lean);dummy.scale.setScalar(scale);
+  dummy.position.set(x,h+2.3*scale,z);dummy.updateMatrix();trunk.setMatrixAt(count,dummy.matrix);
+  cc1.setHSL(broad?.20+rng()*.13:.27+rng()*.075,.29+rng()*.27,.30+rng()*.21);
+  if(broad){dummy.position.y=h+5.3*scale;dummy.scale.setScalar(scale*.93);dummy.updateMatrix();leaf.setMatrixAt(leafCount,dummy.matrix);leaf.setColorAt(leafCount++,cc1)}
+  else{dummy.position.y=h+4.2*scale;dummy.scale.setScalar(scale);dummy.updateMatrix();crown.setMatrixAt(pineCount,dummy.matrix);crown.setColorAt(pineCount,cc1);dummy.position.y=h+7*scale;dummy.scale.setScalar(scale*.68);dummy.rotation.y+=.19;dummy.updateMatrix();crown2.setMatrixAt(pineCount,dummy.matrix);cc2.copy(cc1).multiplyScalar(1.14);crown2.setColorAt(pineCount++,cc2)}
+  walkColliders.push({x,z,radius:.44*scale});count++;
  }
- for(const inst of [trunk,crown,crown2,crown3]){inst.count=count;inst.computeBoundingSphere();outdoors.add(inst)}
- // Shrubs in the forest understory. Their geometry is shared by every copy.
- const scrub=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),mat(0x6c875a),1600);let shrubCount=0;
- for(let i=0;i<7000&&shrubCount<1600;i++){const point=sampleForest();if(!point)continue;const [x,z,h]=point;
-  dummy.position.set(x,h+.8,z);dummy.scale.set(.9+rng()*1.8,.4+rng()*.7,.9+rng()*1.8);dummy.rotation.set(0,rng()*6.28,0);dummy.updateMatrix();scrub.setMatrixAt(shrubCount++,dummy.matrix)
+ trunk.count=count;crown.count=pineCount;crown2.count=pineCount;leaf.count=leafCount;
+ // Split instance lists into spatial cells so the renderer can reject foliage
+ // behind the camera or outside the view frustum. Keep exact geometry, matrices,
+ // colors and colliders; no camera-dependent placement or visual popping.
+ const woodlandTiles=new T.Group();woodlandTiles.name='Echo woodland spatial cells';outdoors.add(woodlandTiles);
+ const woodlandTileSize=128,woodlandTileGroups=new Map(),woodlandMatrix=new T.Matrix4(),woodlandColor=new T.Color();
+ let woodlandBatchCount=0;
+ function tileInstances(source,name){
+  const byCell=new Map();
+  for(let i=0;i<source.count;i++){
+   source.getMatrixAt(i,woodlandMatrix);const e=woodlandMatrix.elements,key=Math.floor(e[12]/woodlandTileSize)+':'+Math.floor(e[14]/woodlandTileSize);
+   if(!byCell.has(key))byCell.set(key,[]);byCell.get(key).push(i)
+  }
+  for(const [key,indices] of byCell){
+   if(!woodlandTileGroups.has(key)){const group=new T.Group();group.name='Woodland cell '+key;woodlandTiles.add(group);woodlandTileGroups.set(key,group)}
+   const tile=new T.InstancedMesh(source.geometry,source.material,indices.length);tile.name=name;tile.frustumCulled=true;
+   tile.castShadow=source.castShadow;tile.receiveShadow=source.receiveShadow;
+   for(let j=0;j<indices.length;j++){
+    const i=indices[j];source.getMatrixAt(i,woodlandMatrix);tile.setMatrixAt(j,woodlandMatrix);
+    if(source.instanceColor){source.getColorAt(i,woodlandColor);tile.setColorAt(j,woodlandColor)}
+   }
+   tile.computeBoundingSphere();tile.computeBoundingBox();woodlandTileGroups.get(key).add(tile);woodlandBatchCount++
+  }
+  // Source batches are CPU-only temporary containers; cells share their geometry and material.
+  source.dispose();
  }
- scrub.count=shrubCount;scrub.computeBoundingSphere();outdoors.add(scrub);
+ tileInstances(trunk,'Tree trunks');tileInstances(crown,'Pine lower crowns');tileInstances(crown2,'Pine upper crowns');tileInstances(leaf,'Broadleaf crowns');
+ const scrub=new T.InstancedMesh(joinedLobes([[-.65,0,.25,1,.65,1],[.72,-.05,-.25,1,.65,1],[0,.4,.1,1,.75,.95]]),mat(0x9bab7b),1600);let shrubCount=0;
+ for(let i=0;i<14000&&shrubCount<1600;i++){const point=sampleForest();if(!point)continue;const [x,z,h]=point;if(!freeTree(x,z,2.5))continue;
+  const sc=.78+rng()*1.0;dummy.position.set(x,h+.52*sc,z);dummy.scale.set(sc,.6+rng()*.45,sc);dummy.rotation.set(0,rng()*6.28,0);dummy.updateMatrix();scrub.setMatrixAt(shrubCount,dummy.matrix);cc1.setHSL(.24+rng()*.1,.36,.30+rng()*.16);scrub.setColorAt(shrubCount++,cc1);walkColliders.push({x,z,radius:.55*sc})
+ }
+ scrub.count=shrubCount;tileInstances(scrub,'Shrub clusters');
  // Scenic roadway portal and lit arcade tunnel under the mountain, visual only.
  function tunnelRing(x,r=9){
   const points=[];for(let i=0;i<=24;i++){const a=Math.PI*i/24;points.push([x,4+r*Math.sin(a),355+r*Math.cos(a)])}curve(outdoors,points,.58,0x8b9b97,30);for(const q of [-1,1])box(outdoors,x,2.1,355+q*r,.7,4.2,1.15,0x8b9b97);
  }
- const shell=new T.Shape();shell.moveTo(-10,0);shell.lineTo(-10,4);shell.absellipse(0,4,10,10,Math.PI,0,true);shell.lineTo(10,0);shell.lineTo(9,0);shell.lineTo(9,4);shell.absellipse(0,4,9,9,0,Math.PI,false);shell.lineTo(-9,0);shell.closePath();
- const tube=new T.Mesh(new T.ExtrudeGeometry(shell,{depth:454,bevelEnabled:false,curveSegments:28}),new T.MeshStandardMaterial({color:0x46535b,roughness:.91,side:T.DoubleSide}));tube.rotation.y=Math.PI/2;tube.position.set(-655,0,355);outdoors.add(tube);
+ const archGeometry=(x0,x1,radius)=>{const pos=[],idx=[],arc=32;for(const x of [x0,x1]){pos.push(x,0,355+radius);for(let j=0;j<=arc;j++){const a=Math.PI*j/arc;pos.push(x,4+radius*Math.sin(a),355+radius*Math.cos(a))}pos.push(x,0,355-radius)}const n=arc+3;for(let j=0;j<n-1;j++)idx.push(j,j+1,j+n,j+1,j+n+1,j+n);const geom=new T.BufferGeometry();geom.setAttribute('position',new T.Float32BufferAttribute(pos,3));geom.setIndex(idx);geom.computeVertexNormals();return geom};
+ const tube=new T.Mesh(archGeometry(-655,-203,9),new T.MeshStandardMaterial({color:0x53636a,roughness:.91,side:T.DoubleSide}));outdoors.add(tube);
  slab(outdoors,-429,355,453,16,road,.067);for(const q of [-1,1]){box(outdoors,-429,.18,355+q*7.7,452,.26,.65,0x87938d);for(let x=-635;x<-217;x+=28){box(outdoors,x,2.4,355+q*8.52,3.2,1.45,.2,0x859b9f);box(outdoors,x,2.7,355+q*8.37,2.7,.35,.05,glow(0xc1e4d8))}}for(let x=-650;x<-205;x+=14){tunnelRing(x,9);box(outdoors,x,12.7,355,3.2,.12,.32,glow(0xf5dfab));box(outdoors,x,.09,355,8,.03,.22,0xd9ccab)}
- for(const x of [-653,-203]){tunnelRing(x,10.8);for(const z of [343,367])box(outdoors,x,4.5,z,3.4,9,4,0x828d85);box(outdoors,x,15.1,355,4,1.4,22,0x89958f);panel(outdoors,'ECHO ROAD',x+2.2,16.4,355,20,Math.PI/2)}
+ for(const x of [-653,-203]){tunnelRing(x,10.8);for(const z of [343,367])box(outdoors,x,4.5,z,3.4,9,4,0x828d85);box(outdoors,x,15.1,355,4,1.4,22,0x89958f);roadsideSign(x+(x<-400?-6:6),342,'ECHO ROAD',Math.PI/2)}
+ // Small public art museum visitor entrance at the roadside. The interior is
+ // a separate art-tour scene, linked through the labeled threshold.
+ const galleryPortal={outside:{x:-155,z:323,y:.08,radius:3.2},inside:{x:-430,z:435,y:-120,radius:4},enterSpawn:{x:-430,z:429,y:-120,yaw:Math.PI},exitSpawn:{x:-155,z:330,y:.08,yaw:0}};
+ const kiosk=new T.Group();kiosk.position.set(-155,0,319);outdoors.add(kiosk);
+ box(kiosk,0,.10,0,13,.20,10,0x718686);
+ for(const q of [-1,1]){box(kiosk,q*5.8,2.5,0,.65,5,10,0x608089);box(kiosk,q*4.4,2.6,4.5,2.5,5.2,.8,0x8a9f9e)}
+ box(kiosk,0,5.3,0,13,.65,11,0x7d968f);box(kiosk,0,2.5,-4.5,12,5,.6,0x4d666e);
+ box(kiosk,0,4.35,4.8,6,.23,.23,streetLampMaterial);panel(kiosk,'ECHO ART',0,5.36,5.7,5.8);
+ roadsideSign(-162,335,'ART GALLERY',0);
+ for(const q of [-1,1])walkColliders.push({minX:-155+q*5.8-.4,maxX:-155+q*5.8+.4,minZ:314,maxZ:324});walkColliders.push({minX:-161,maxX:-149,minZ:314,maxZ:314.8});
  // Independent underground fantasy exhibit (not a military facility).
  cavern.position.set(-430,-120,355);
  const stone=mat(0x424d4d,.93),floor=mat(0x58646a,.66,.11),cyan=glow(0x55dce1),blue=glow(0x71aafe),amber=glow(0xf5ce8a);
@@ -198,7 +271,14 @@ export function createLandscape(T,models){
  const vault=new T.Mesh(new T.ExtrudeGeometry(vaultShape,{depth:184,bevelEnabled:false,curveSegments:42}),new T.MeshStandardMaterial({color:0x78837f,roughness:.92,side:T.DoubleSide}));vault.position.z=-92;cavern.add(vault);
  const warmLamp=glow(0xffe3b4),ribMat=mat(0x9aa29a,.9);
  for(let z=-84;z<=84;z+=14){const pts=[];for(let j=0;j<=42;j++){const a=Math.PI*j/42;pts.push([99*Math.cos(a),15+39.7*Math.sin(a),z])}curve(cavern,pts,.65,ribMat,50);for(const q of [-1,1]){box(cavern,q*99,7.5,z,1.6,15,1.2,ribMat);box(cavern,q*93,16,z,2.8,.35,1.1,warmLamp);box(cavern,q*64,44.7,z,3.5,.33,1.0,warmLamp)}box(cavern,0,54.1,z,4.5,.38,1.15,warmLamp)}
- const ends=new T.Shape();ends.moveTo(-100,-1);ends.lineTo(-100,15);ends.absellipse(0,15,100,40,Math.PI,0,true);ends.lineTo(100,-1);ends.closePath();for(const z of [-91,92]){const end=new T.Mesh(new T.ShapeGeometry(ends,35),new T.MeshStandardMaterial({color:0x697571,roughness:1,side:T.DoubleSide}));end.position.z=z;cavern.add(end)}
+ const ends=new T.Shape();ends.moveTo(-100,-1);ends.lineTo(-100,15);ends.absellipse(0,15,100,40,Math.PI,0,true);ends.lineTo(100,-1);ends.closePath();for(const z of [-91,92]){let shape=ends;if(z>0){shape=ends.clone();const hole=new T.Path();hole.moveTo(-6.4,-.55);hole.lineTo(6.4,-.55);hole.lineTo(6.4,7);hole.lineTo(-6.4,7);hole.closePath();shape.holes.push(hole)}const end=new T.Mesh(new T.ShapeGeometry(shape,35),new T.MeshStandardMaterial({color:0x697571,roughness:1,side:T.DoubleSide}));end.position.z=z;cavern.add(end)}
+ // Bright visitor doorway and floor path remain open; no hidden/operational rooms.
+ for(const q of [-1,1])box(cavern,q*6.8,3.6,90,.55,7.2,.55,0xa2bfba);
+ box(cavern,0,7.3,90,14,.48,.55,cyan);
+ slab(cavern,0,84,12.8,15,mat(0x8b9d99),.07);
+ panel(cavern,'EXIT / ECHO ROAD',0,8.55,90,10,Math.PI);
+ box(cavern,0,3.7,96,13,7.6,.5,glow(0x58828e));
+
  
  for(const z of [-68,-34,0,34,68]){slab(cavern,0,z,203,.28,cyan,.055);for(const x of [-83,83])box(cavern,x,3,z,.45,6,.45,blue)}
  for(const x of [-55,55]){slab(cavern,x,0,.24,169,cyan,.06)}
@@ -218,11 +298,11 @@ export function createLandscape(T,models){
  async function loadExhibits(){if(exhibitsPromise)return exhibitsPromise;exhibitsPromise=(async()=>{const records=await fetch('exhibit-assets.json').then(r=>r.json());const existing=await fetch('base-assets.json').then(r=>r.json());const manifest=[...records,existing.find(m=>m.numericId===1006)];await Promise.all(mounts.map(e=>new Promise(resolve=>{const m=manifest.find(m=>m?.numericId===e.id);if(!m){exhibitsFailed++;resolve();return}new T.GLTFLoader().load(m.local,g=>{const o=g.scene,b=new T.Box3().setFromObject(o),size=b.getSize(new T.Vector3()),center=b.getCenter(new T.Vector3()),scale=e.size/Math.max(size.x,size.y,size.z);o.scale.setScalar(scale);o.position.set(-center.x*scale,-b.min.y*scale,-center.z*scale);const holder=new T.Group();holder.rotation.y=size.z>size.x?Math.PI/2:0;holder.add(o);e.art.add(holder);exhibitsReady++;resolve()},undefined,()=>{exhibitsFailed++;resolve()})})));return status()})();return exhibitsPromise}
  const localLight=new T.HemisphereLight(0xffe5b8,0x6b7775,2.1);cavern.add(localLight);const light=new T.PointLight(0xffdcab,1200,140,1.4);light.position.set(0,40,10);cavern.add(light);
  const views=[
- {label:'نمای کوهستان و جنگل',pos:[572,168,720],look:[590,42,380]},
- {label:'نمای ورودی تونل',pos:[-106,180,646],look:[-410,45,355]},
- {label:'نمای داخل تونل',pos:[-150,10,366],look:[-213,8,355]},
- {label:'شهر زیرزمینی تخیلی',pos:[-226,5,355],look:[-420,4,355]},
- {label:'بازگشت به پل',inside:true,pos:[5,37,76],look:[0,8,0]}
+ {label:'نمای پل و دو ساحل',pos:[730,174,720],look:[760,15,380]},
+ {label:'نمای کوهستان و جنگل',pos:[-106,180,646],look:[-410,45,355]},
+ {label:'نمای ورودی تونل',pos:[-150,7,355],look:[-213,6,355]},
+ {label:'داخل تونل جاده‌ای',pos:[-226,5,355],look:[-420,4,355]},
+ {label:'گالری هنری زیرزمینی',inside:true,pos:[5,37,76],look:[0,8,0]}
  ];
  function aim(camera,i){const v=views[i];camera.position.set(...v.pos);if(v.inside){camera.position.add(cavern.position);camera.lookAt(cavern.position.clone().add(new T.Vector3(...v.look)))}else camera.lookAt(...v.look)}
  let walk=null;
@@ -239,11 +319,18 @@ export function createLandscape(T,models){
  function walkStep(camera,keys,dt){
   if(!walk)return false;const forward=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0);const side=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0);if(!forward&&!side)return false;const speed=keys.has('shift')?20:9;const dx=(Math.sin(walk.yaw)*forward-Math.cos(walk.yaw)*side)*speed*dt,dz=(Math.cos(walk.yaw)*forward+Math.sin(walk.yaw)*side)*speed*dt;
   const old=camera.position.clone();camera.position.x+=dx;camera.position.z+=dz;
-  if(walk.inside){const v=camera.position.clone().sub(cavern.position);v.x=Math.max(-94,Math.min(94,v.x));v.z=Math.max(-72,Math.min(72,v.z));const blocked=[[-66,-51,13],[66,-51,13],[-66,5,15],[66,5,15],[-65,51,14],[65,51,14],[0,-64,14],[-31,8,14],[31,8,14],[0,-41,14]];if(blocked.some(([x,z,r])=>Math.hypot(v.x-x,v.z-z)<r))camera.position.copy(old);else camera.position.copy(cavern.position).add(v)}
-  else {camera.position.x=Math.max(-644,Math.min(-211,camera.position.x));camera.position.z=Math.max(348,Math.min(362,camera.position.z))}
+  if(walk.inside){const v=camera.position.clone().sub(cavern.position);v.x=Math.max(-94,Math.min(94,v.x));v.z=Math.max(-72,Math.min(90,v.z));const blocked=[[-66,-51,13],[66,-51,13],[-66,5,15],[66,5,15],[-65,51,14],[65,51,14],[0,-64,14],[-31,8,14],[31,8,14],[0,-41,14]];if(blocked.some(([x,z,r])=>Math.hypot(v.x-x,v.z-z)<r))camera.position.copy(old);else camera.position.copy(cavern.position).add(v)}
+  else {camera.position.x=Math.max(-695,Math.min(-149,camera.position.x));camera.position.z=Math.max(348,Math.min(362,camera.position.z))}
   walkAim(camera);return true
  }
  function stopWalk(){walk=null}
- function status(){return {trees:count,mountains:4,bridge:true,tunnel:true,buildings,sculptures:0,shrubs:shrubCount,exhibitsReady,exhibitsFailed,views:views.length,walking:!!walk}}
- return {outdoors,cavern,views,aim,status,beginWalk,turn,walkStep,stopWalk,load:loadExhibits,setNight,groundHeight,surfaceHeight:groundHeight,roadPaths};
+ const galleryRect=(x,z,w,d)=>galleryColliders.push({minX:x-430-w/2,maxX:x-430+w/2,minZ:z+355-d/2,maxZ:z+355+d/2});
+ for(const [x,z] of [[-31,8],[31,8],[0,-41]])galleryRect(x,z,27,13);
+ for(const [x,z,w,d] of [[-66,-51,29,29],[66,-51,27,27],[-66,5,32,32],[66,5,32,32],[-65,51,33,33],[65,51,30,30],[0,-64,32,32]])galleryRect(x,z,w,d);
+ for(const x of [-30,30])for(const z of [-53,51])galleryRect(x,z,9,3.5);for(const x of [-39,39])for(const z of [-27,27])galleryRect(x,z,4.8,1.8);
+ function walkable(x,z,zone){if(zone==='gallery')return x>=-523&&x<=-337&&z>=284&&z<=447;const y=bridgeHeight(x);if(y!==null&&Math.abs(z-zBridge)<9.25)return true;if(isTunnel(x,z))return true;if(x>-665&&x<-194&&Math.abs(z-355)<11)return false;return null}
+ flushBatches();
+
+ function status(){return {trees:count,mountains:4,bridge:true,tunnel:true,buildings,sculptures:0,shrubs:shrubCount,woodlandTiles:woodlandTileGroups.size,woodlandBatches:woodlandBatchCount,exhibitsReady,exhibitsFailed,views:views.length,walking:!!walk}}
+ return {outdoors,cavern,views,aim,status,beginWalk,turn,walkStep,stopWalk,load:loadExhibits,setNight,groundHeight,surfaceHeight:groundHeight,roadPaths,isTunnel,bridgeHeight,walkColliders,galleryColliders,walkable,galleryPortal,galleryEntrance:galleryPortal};
 }

@@ -23,7 +23,15 @@ export function createAirfield(T,sharedModels) {
  let loaded=0,failed=0,manifest=[],promise=null;
  function slot(id,x,z,s,rot=0,parent=group){const holder=new T.Group();holder.position.set(x,.025,z);holder.rotation.y=rot;parent.add(holder);slots.push({id,s,holder});flat(x,z,s*1.17,s*.83,shadow,.055,parent);return holder}
  function place(entry,obj){const mesh=obj.clone(true),bounds=new T.Box3().setFromObject(mesh),dim=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3()),s=entry.s/(Math.max(dim.x,dim.y,dim.z)||1);mesh.scale.setScalar(s);mesh.position.set(-center.x*s,-bounds.min.y*s,-center.z*s);mesh.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});entry.holder.add(mesh);loaded++}
- function sign(text,w,h,parent,x,y,z,rot=0){const canvas=document.createElement('canvas');canvas.width=768;canvas.height=192;const ctx=canvas.getContext('2d');ctx.fillStyle='#283c44';ctx.fillRect(0,0,768,192);ctx.strokeStyle='#b8c5c6';ctx.lineWidth=7;ctx.strokeRect(8,8,752,176);ctx.fillStyle='#eef1e8';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 67px Arial';ctx.fillText(text,384,96);const tx=new T.CanvasTexture(canvas);tx.colorSpace=T.SRGBColorSpace;const p=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tx}));p.position.set(x,y,z);p.rotation.y=rot;parent.add(p)}
+ // Human-scale museum nameplates and visitor wayfinding, not billboards.
+ function sign(text,w,h,parent,x,y,z,rot=0,standing=false){
+  const stand=new T.Group();stand.name='Museum visitor sign';stand.position.set(x,0,z);stand.rotation.y=rot;parent.add(stand);if(standing){stand.userData.walkBlock=true;stand.userData.walkRadius=.18;}
+  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=Math.round(512*h/w);const ctx=canvas.getContext('2d');const H=canvas.height;
+  ctx.fillStyle='#354952';ctx.fillRect(0,0,512,H);ctx.strokeStyle='#aab8b8';ctx.lineWidth=6;ctx.strokeRect(7,7,498,H-14);ctx.fillStyle='#f3f2e8';ctx.textAlign='center';ctx.textBaseline='middle';let font=Math.round(H*.47);ctx.font=`bold ${font}px Arial`;while(ctx.measureText(text).width>466&&font>18){ctx.font=`bold ${--font}px Arial`}ctx.fillText(text,256,H/2);
+  const tx=new T.CanvasTexture(canvas);tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=4;
+  box(0,y,0,w+.06,h+.06,.07,0x50636a,stand);const p=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tx}));p.position.set(0,y,.039);stand.add(p);
+  if(standing){const top=y-h/2+.05;box(0,top/2,0,.09,top,.09,0x62737b,stand);cylinder(0,.06,0,.145,.10,0x89928c,stand)}
+ }
  function hangar(x,z,label,id){const h=new T.Group();h.position.set(x,0,z);group.add(h);flat(0,0,36,32,paved,.05,h);
  // An open-front film-set hangar with corrugated curved roof and decorative ribs.
  const span=15,rise=9,depth=25,wall=4;const shell=new T.Shape();shell.moveTo(-span,wall);shell.absellipse(0,wall,span,rise,Math.PI,0,true);shell.lineTo(span-.45,wall);shell.absellipse(0,wall,span-.45,rise-.48,0,Math.PI,false);shell.closePath();
@@ -36,15 +44,14 @@ export function createAirfield(T,sharedModels) {
  const frontCurve=new T.EllipseCurve(0,wall,span,.98*rise,0,Math.PI,false),rimPts=frontCurve.getPoints(40).map(v=>new T.Vector3(v.x,v.y,12.72));
  h.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(rimPts),42,.27,6,false),mat(0xaebcb9,.55,.26)));
  for(const q of [-1,1]){box(q*span,1.95,12.8,.45,3.9,.65,0xaebcb9,h);box(q*12.8,3.05,12.74,1.35,.40,.22,windowMat,h);box(q*12.8,1.05,12.75,1.35,.3,.24,0x94a19c,h)}
- box(0,13,12.7,12,1.4,.6,0x263a42,h);sign(label,11.5,1.25,h,0,13,13.07);
+ sign(label.replace('NORTHWIND','EXHIBIT'),1.7,.42,h,12.7,3.30,13.16);
  for(const side of [-1,1]){box(side*13.9,3.8,12.8,.65,7.6,.65,0x405052,h);for(let y of [2.4,5.6])box(side*12.7,y,12.65,1.05,.26,.45,0xf1d6a4,h)}
  for(let j=-1;j<=1;j++){box(j*7,8.2,0,3.2,.12,.32,warmLight,h);box(j*7,8.2,-7,3.2,.12,.32,warmLight,h)}
  flat(0,6,16,.22,ochre,.074,h);flat(0,-5,16,.22,ochre,.074,h);for(let i=-1;i<=1;i++)flat(i*7,0,.13,20,0x89969a,.066,h);
  // Visitor guide board and subtle accent lighting, separate from the
  // static artwork. No new operational aircraft systems.
  flat(0,14.4,21,2,paths,.070,h);
- sign('STATIC AIRFRAME',6.5,1.4,h,-11.2,2.6,14.1);
- for(const q of [-1,1]){box(q*11.2,1.04,14,.16,2.08,.16,0x566a6c,h);box(q*11.2,.18,14,.9,.36,.8,0x9aa7a1,h)}
+ sign('STATIC DISPLAY',1.75,.54,h,-11.2,1.47,14.1,0,true);
  slot(id,0,2,18,Math.PI,h);return h}
  function lamp(x,z){cylinder(x,4.2,z,.17,8.4,0x40525c);box(x,8.4,z,2,.22,.35,0x40525c);box(x-.8,8.25,z,.55,.15,.4,warmLight);box(x+.8,8.25,z,.55,.15,.4,warmLight)}
  function crates(x,z){for(let i=0;i<5;i++){const a=x+(i%3)*3.1,b=z+Math.floor(i/3)*3.3;box(a,.75,b,2.7,1.5,2.8,[0x826c4c,0x798273,0x9c937b][i%3]);for(const q of [-1,1])box(a+q*.85,.83,b, .12,1.65,2.88,0x4d5752);box(a,1.57,b,2.7,.12,2.8,0xb0a38b)}}
@@ -65,7 +72,7 @@ export function createAirfield(T,sharedModels) {
  slot('warehouse',10,81,32,0);slot('medic',-13,111,21,0);slot('residence',58,114,27,0);
  slot(1015,6,12,29,Math.PI/2);slot(1001,36,13,15,Math.PI/2);slot(1032,59,13,15,Math.PI/2);
  // A museum-style exhibit yard, clearly separate from the hangar scenery.
- flat(18,48,46,22,0x8f9b9a,.06);sign('STATIC EXHIBIT',14,2,group,18,3,59);
+ flat(18,48,46,22,0x8f9b9a,.06);sign('OUTDOOR EXHIBIT',1.9,.66,group,18,1.57,59,0,true);
  slot(1006,5,48,13,Math.PI/2);slot('rover',21,48,6,0);slot('engineer',34,48,8,-.4);
  for(const [x,z] of [[91,40],[119,40],[82,86],[37,96]])crates(x,z);
  for(const [x,z] of [[-25,-35],[15,-35],[55,-35],[95,-35],[-20,37],[17,37],[59,37],[95,37],[115,98]])lamp(x,z);
@@ -122,8 +129,8 @@ export function createAirfield(T,sharedModels) {
  }
  for(const [x,z] of [[177,-119],[224,-119],[266,-119],[178,-64],[230,-61],[269,-62]])crates(x,z);
  for(const [x,z] of [[-25,-145],[15,-145],[55,-145],[95,-145],[140,-145],[166,-92],[166,13],[166,84],[228,-118],[285,-53],[285,52],[228,110],[133,162]])lamp(x,z);
- sign('NORTHWIND / SERVICES',22,3,group,222,5,109);
- sign('AIRCRAFT GALLERY',20,2.6,group,47,5,-126);
+ sign('VISITOR SERVICES',1.95,.64,group,222,1.60,109,0,true);
+ sign('GALLERY',1.3,.52,group,47,1.53,-126,0,true);
  // Small shelters set over passenger waiting areas, not functional installations.
  for(const x of [184,220,256]){box(x,3.8,161,10,.35,5,0x536d78);for(const q of [-1,1])box(x+q*4.5,1.9,161,.28,3.8,.28,0x485962);box(x,.5,161,7,.55,.9,0x889693)}
  // Expanded aviation museum visitor quarter. These glazed buildings, park
@@ -141,10 +148,10 @@ export function createAirfield(T,sharedModels) {
  box(0,5.6,0,47,.5,24,0xa5b4b4,concourse);box(0,5.96,1,38,.28,17,windowMat,concourse);
  for(const z of [-5,0,5])box(0,6.16,z,38,.18,.1,0xf0f0e5,concourse);
  box(0,4.25,10.5,30,.45,6.5,0x788b8d,concourse);for(const x of [-14,-7,0,7,14]){box(x,2.06,13,.25,4.12,.25,0x5a6d6f,concourse);box(x,4.00,10.5,.65,.15,5.9,warmLight,concourse)}
- sign('NORTHWIND / VISITORS',22,2.9,concourse,0,6.9,8.5);
+ sign('NORTHWIND VISITORS',3.65,.56,concourse,0,4.96,8.72);
  const kiosk=new T.Group();kiosk.position.set(-168,0,30);group.add(kiosk);
  box(0,2.05,0,26,4.1,14,0xd6c8ae,kiosk);box(0,4.3,0,28,.4,16,0x788c83,kiosk);for(const x of [-9,0,9])box(x,2.4,7.12,6.5,2.2,.25,windowMat,kiosk);box(0,3.8,8.5,22,.35,4,0xb6a88c,kiosk);
- sign('CAFE / LANDSCAPE',17,2.4,kiosk,0,5.35,7.6);
+ sign('CAFÉ',1.65,.48,kiosk,0,4.12,7.9);
  // Benches, planter rows and handrails provide detail in the first-person plaza.
  for(const [x,z] of [[-190,-16],[-146,-16],[-190,57],[-146,57],[-185,101],[-151,101]]){
   box(x,.24,z,4,.48,2,0x888e83);flat(x,z,3.7,1.7,grass,.5);for(const q of [-1,1]){box(x+q*1.5,.5,z+2,.34,1,.42,0x5a6b61);box(x,1.02,z+2,3.4,.17,.66,0xb5a28b)}
@@ -160,7 +167,7 @@ export function createAirfield(T,sharedModels) {
  flat(25,205,137,36,paths,.051);flat(25,215,125,11,grass,.062);
  for(const x of [-30,-12,6,24,42,60,78]){cylinder(x,1.45,215,.25,2.9,0x71664f);const t=new T.Mesh(new T.IcosahedronGeometry(2.0,1),mat(0x536d55));t.position.set(x,3.7,215);t.scale.set(1.3,1.25,1.1);group.add(t)}
  for(const x of [-40,-4,30,65,98])lamp(x,196);
- sign('AVIATION EXHIBITION / WELCOME',25,2.9,group,25,3.4,189);
+ sign('WELCOME · MUSEUM',2.25,.73,group,25,1.64,189,0,true);
  const views=[
   {label:'نمای محوطهٔ نمایشگاهی',position:[344,328,405],look:[46,0,-28]},
   {label:'محوطهٔ جدید آشیانه‌ها',position:[-11,23,-7],look:[34,5,-63]},

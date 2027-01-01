@@ -1,6 +1,7 @@
 // Lightweight, purely visual weather and time simulation for Operation Prism.
 // All weather effects are procedural. Rain is one camera-local batch, no textures
 // or external resources. No game combat or vehicle systems are coupled to it.
+export const DAY_LENGTH_SECONDS = 36 * 60;
 export function createWeather(T, scene) {
  const group = new T.Group();
  group.name = 'WeatherFX';
@@ -26,7 +27,7 @@ export function createWeather(T, scene) {
   mode,weather,dayMode,hour,timeLabel:'10:06',night:0,sun:1,
   cloud,rain,fog,indoors,sunIntensity:2.5,ambientIntensity:1.85,
   fogColor:0xabc8d7,sunColor:0xffe1b5,sunDirection:[-.55,.71,.42],
-  rainParticles:0,time:0
+  rainParticles:0,time:0,dayLengthSeconds:DAY_LENGTH_SECONDS
  };
  const dayFog=new T.Color(0xaecbd9), nightFog=new T.Color(0x20334a);
  const moistFog=new T.Color(0x9baab4), nightMoistFog=new T.Color(0x344456);
@@ -147,8 +148,9 @@ export function createWeather(T, scene) {
   const dt=clamp(Number(delta)||0,0,.25);
   indoors=!!inside;
   clockSeconds+=dt;
-  // Four minutes per in-game day: controllable and easily paused.
-  if(dayMode==='auto')hour=(hour+dt*.1)%24;
+  // A full 24-hour visual cycle takes 36 active minutes. Manual modes
+  // retain their selected hour; resuming auto continues the saved hour.
+  if(dayMode==='auto')hour=(hour+dt*24/DAY_LENGTH_SECONDS)%24;
   if(mode==='auto'){
    autoElapsed+=dt;
    if(autoElapsed>=automatic[autoIndex].seconds){
