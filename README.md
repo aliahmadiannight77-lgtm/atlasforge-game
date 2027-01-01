@@ -1,10 +1,11 @@
 # OPERATION PRISM · AtlasForge Game
 
-**Version 1.0.2 — scenic exploration update.** A fictional three-dimensional
+**Version 1.0.3 — fictional world and scenic exploration update.** A fictional three-dimensional
 world and arcade exploration game using original AtlasForge 3D visual models.
 
 - [Play in your browser](https://atlasforge-game.codebox-lab.workers.dev/)
-- [Windows and Android downloads](https://github.com/aliahmadiannight77-lgtm/atlasforge-game/releases)
+- [Windows 1.0.3 download](https://github.com/aliahmadiannight77-lgtm/atlasforge-game/releases/tag/v1.0.3)
+- [Android 1.0.2 (latest signed APK)](https://github.com/aliahmadiannight77-lgtm/atlasforge-game/releases/tag/v1.0.2). Android 1.0.3 has not been published; the original signing key is required for compatible updates.
 - [Visual asset library and documentation](https://atlasforge-3d.codebox-lab.workers.dev/)
 
 ## Features
