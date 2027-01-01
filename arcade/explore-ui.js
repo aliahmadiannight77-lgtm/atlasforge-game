@@ -12,6 +12,7 @@ const zones={
  tunnel:{label:'تونل جاده‌ای',x:-151,z:355,mark:'تونل',lx:-110,lz:485},
  dhow:{label:'عرشه بازدید عمومی',x:205.6,z:104.7,mark:'عرشه',lx:250,lz:80},
  museum:{label:'اسکله موزه',x:1005,z:52,mark:'اسکله',lx:960,lz:-20},
+ carrier:{label:'بازدید نمایشی ناو',x:982,z:-255,mark:'نمایش',lx:1010,lz:-340},
  gallery:{label:'گالری زیرزمینی',x:-430,z:416,mark:'گالری',lx:-505,lz:575}
 };
 const ZONE_COUNT=Object.keys(zones).length;
@@ -105,9 +106,20 @@ const styleText=`
 #prismExploreUI .xui-look[aria-pressed=true]{background:#326c62;border-color:#9ee4d2;color:#effffb}
 #prismExploreUI .xui-hint{display:block;padding:7px 9px;margin-top:6px;background:#0c2535ce;border:1px solid #6eacbd45;border-radius:8px;line-height:1.5;color:#c4dbe0;font-size:10px}
 #prismExploreUI .xui-action{min-height:38px;margin-top:6px;width:100%;background:#275e5b;border-color:#99dbc9;color:#fff}
+#prismExploreUI .xui-ride{margin-top:6px;display:grid;gap:5px;padding:8px;background:#0c2535e8;border:1px solid #6eacbd88;border-radius:8px;color:#e4f8f4;font-size:11px;line-height:1.6}
+#prismExploreUI .xui-ride[hidden]{display:none}#prismExploreUI[data-riding=true] .xui-look{display:none}#prismExploreUI .xui-ride .xui-view-tools{display:grid;grid-template-columns:1fr 1fr;gap:4px}#prismExploreUI .xui-ride .xui-view-tools .xui-btn{font-size:10px;padding:6px 3px}#prismExploreUI .xui-ride .xui-btn{width:100%;background:#28605a;border-color:#99dbc9;color:#fff}#prismExploreUI .xui-ride .xui-btn[aria-pressed=true]{background:#674d24;border-color:#ffd26e;color:#fff3d9}
+/* Scenic controls own the upper-right corner; pedestrian keys stay lower-left. */
+#prismExploreUI[data-riding=true]{left:auto;right:18px;top:72px;width:min(232px,calc(100vw - 24px))}
+#prismExploreUI[data-riding=true] .xui-hint{font-size:10px;line-height:1.45}
+#prismExploreUI[data-riding=true] .xui-tools{gap:4px}#prismExploreUI[data-riding=true] .xui-tools .xui-btn{padding:6px 8px;font-size:11px}
+#prismExploreUI[data-riding=true] .xui-ride .xui-btn{min-height:35px}#prismExploreUI[data-riding=true] .xui-action{min-height:35px}
+body:has(#prismExploreUI[data-riding=true]:not([hidden])) #exploreHud{display:none!important}
+body:has(#prismExploreUI[data-riding=true]:not([hidden])) #walkControls small{display:none!important}
+@media(max-height:650px){#prismExploreUI[data-riding=true] .xui-map-card,#prismExploreUI[data-riding=true] #prismExploreMapBtn{display:none}#prismExploreUI[data-riding=true] .xui-saved{display:none}#prismExploreUI[data-riding=true] .xui-hint{display:none}}
+@media(max-height:420px){#prismExploreUI[data-riding=true]{left:auto;right:10px;top:48px;width:205px}#prismExploreUI[data-riding=true] .xui-ride{margin-top:4px;padding:6px;gap:4px;line-height:1.35;font-size:11px}#prismExploreUI[data-riding=true] .xui-tools{margin-top:0}#prismExploreUI[data-riding=true] .xui-action{margin-top:4px;min-height:34px}#prismExploreUI[data-riding=true] .xui-ride .xui-btn{min-height:33px}}
 @media(pointer:coarse){#prismExploreUI .xui-look{display:none}#prismExploreUI .xui-hint{display:none}}
 @media(max-width:700px){#prismExploreUI{top:72px;left:10px;width:min(198px,calc(100vw - 20px))}#prismExploreUI .xui-map-head{padding:6px 7px}#prismExploreUI .xui-map-head b,#prismExploreUI .xui-map-head small{font-size:10px}#prismExploreUI .xui-map-foot{padding:5px 7px;font-size:9px}#prismExploreUI .xui-badge{font-size:8px}#prismExploreUI .xui-btn{font-size:10px;padding:6px 8px}#prismExploreUI .xui-saved{font-size:8px}}
-@media(max-height:500px) and (orientation:landscape){#prismExploreUI{top:48px;width:164px;left:10px}#prismExploreUI .xui-map-foot{padding:4px 6px}#prismExploreUI .xui-map-head{padding:4px 6px}.xui-map-head small{display:none}}
+@media(max-height:500px) and (orientation:landscape){#prismExploreUI[data-riding=true] .xui-map-card{display:none}#prismExploreUI[data-riding=true] .xui-hint{display:none}#prismExploreUI{top:48px;width:164px;left:10px}#prismExploreUI .xui-map-foot{padding:4px 6px}#prismExploreUI .xui-map-head{padding:4px 6px}.xui-map-head small{display:none}#prismExploreUI[data-riding=true]{left:auto;right:10px;top:48px;width:205px}}
 `;
 
 function createButton(label,extra=''){const b=document.createElement('button');b.type='button';b.className='xui-btn '+extra;b.textContent=label;return b}
@@ -153,8 +165,9 @@ export function createExploreUI(config={}){
  savedLabel.setAttribute('aria-live','polite');
  const moveHint=node('small','WASD / فلش‌ها · کلیک روی صحنه، نگاه آزاد · Esc خروج','xui-hint');
  const actionBtn=createButton('ورود','xui-action');actionBtn.hidden=true;actionBtn.setAttribute('aria-label','تعامل با ورودی بازدید عمومی');
+ const ridePanel=node('div',undefined,'xui-ride'),rideTitle=node('b','گردش نمایشی'),rideStatus=node('small','حرکت خاموش'),rideTip=node('small','برای بازگشت، مدل را داخل حلقه رنگی قرار دهید.'),rideToggle=createButton('فعال کردن حرکت · M');ridePanel.hidden=true;rideToggle.id='prismRideToggle';rideToggle.setAttribute('aria-pressed','false');const rideViews=node('div',undefined,'xui-view-tools'),rideReset=createButton('پشت مدل · R'),rideTop=createButton('نمای بالا · T');rideTop.setAttribute('aria-pressed','false');rideViews.append(rideReset,rideTop);ridePanel.append(rideTitle,rideStatus,rideTip,rideToggle,rideViews);
  lookBtn.setAttribute('aria-pressed','false');lookBtn.setAttribute('aria-label','فعال کردن نگاه آزاد با ماوس؛ Escape برای خروج');lookBtn.hidden=!document.documentElement.requestPointerLock;
- toolbar.append(settingsBtn,mapBtn,lookBtn,savedLabel);hud.append(card,toolbar,moveHint,actionBtn);(config.mount||document.body).append(hud);
+ toolbar.append(settingsBtn,mapBtn,lookBtn,savedLabel);hud.append(card,toolbar,moveHint,ridePanel,actionBtn);(config.mount||document.body).append(hud);
 
  const dialog=node('dialog');dialog.id='prismExploreSettings';dialog.dir='rtl';dialog.setAttribute('aria-labelledby','prismExploreSettingsTitle');
  const header=node('div',undefined,'xui-dialog-head'),headerText=node('div'),heading=node('h2','تنظیمات گشت‌وگذار');heading.id='prismExploreSettingsTitle';
@@ -218,7 +231,7 @@ export function createExploreUI(config={}){
   return false
  }
  function save(status=lastSafeStatus??lastStatus,context={}){
-  if(status?.riding&&Array.isArray(status.savePosition))status={...status,position:status.savePosition};
+  if(status?.riding&&Array.isArray(status.savePosition))status={...status,position:status.savePosition,yaw:finite(status.saveYaw)?status.saveYaw:status.yaw,pitch:finite(status.savePitch)?status.savePitch:status.pitch};
   else if(status===lastStatus&&lastSafeStatus)status=lastSafeStatus;
   const p=cleanPosition(status);if(!p)return null;
   if(resetAnchor&&equalPosition(resetAnchor,p))return null;
@@ -241,7 +254,9 @@ export function createExploreUI(config={}){
  function updateLookState(event){const locked=!!event.detail?.locked;lookBtn.hidden=event.detail?.supported===false;lookBtn.setAttribute('aria-pressed',String(locked));lookBtn.textContent=locked?'خروج نگاه':'نگاه آزاد';moveHint.textContent=locked?'WASD / فلش‌ها · ماوس · Esc برای آزاد کردن نشانگر':'WASD / فلش‌ها · کلیک روی صحنه، نگاه آزاد · Esc خروج'}
  document.addEventListener('prism:look-state',updateLookState);
  lookBtn.onclick=()=>document.dispatchEvent(new CustomEvent('prism:look-toggle'));
- actionBtn.onclick=()=>document.dispatchEvent(new CustomEvent('prism:explore-interact'));
+ actionBtn.onclick=()=>{actionBtn.blur();document.dispatchEvent(new CustomEvent('prism:explore-interact'))};
+ rideToggle.onclick=()=>{rideToggle.blur();document.dispatchEvent(new CustomEvent('prism:ride-toggle'))};
+ rideReset.onclick=()=>{rideReset.blur();document.dispatchEvent(new CustomEvent('prism:ride-reset-view'))};rideTop.onclick=()=>{rideTop.blur();document.dispatchEvent(new CustomEvent('prism:ride-top-view'))};
  settingsBtn.onclick=()=>showSettings(true);closeBtn.onclick=()=>showSettings(false);
  mapBtn.onclick=()=>updateSettings({mapVisible:!settings.mapVisible},{notify:true,changedKey:'mapVisible'});
  quality.onchange=()=>updateSettings({quality:quality.value},{notify:true,changedKey:'quality'});
@@ -319,8 +334,9 @@ export function createExploreUI(config={}){
   const actual=isObject(status.explorer)?status.explorer:status;
   if(actual.enabled===false)return;
   const newVisit=recordVisited(p.zone),changed=!equalPosition(lastStatus,p);
-  lastStatus=p;lastSafeStatus=actual.riding&&Array.isArray(actual.savePosition)?{...p,position:actual.savePosition}:p;saveBtn.disabled=false;
-  actionBtn.hidden=!actual.nearbyAction;if(actual.nearbyAction?.label)actionBtn.textContent=actual.nearbyAction.label+' · E';
+  lastStatus=p;lastSafeStatus=actual.riding&&Array.isArray(actual.savePosition)?{...p,position:actual.savePosition,yaw:finite(actual.saveYaw)?actual.saveYaw:p.yaw,pitch:finite(actual.savePitch)?actual.savePitch:p.pitch}:p;saveBtn.disabled=false;
+  actionBtn.hidden=!actual.nearbyAction;actionBtn.disabled=actual.nearbyAction?.disabled===true;if(actual.nearbyAction?.label)actionBtn.textContent=actual.nearbyAction.label+' · E';
+  const ride=actual.ride;hud.dataset.riding=String(!!ride);ridePanel.hidden=!ride;if(ride){rideTitle.textContent=ride.label;rideStatus.textContent=ride.canExit?'✓ آماده پیاده شدن':ride.motion?'● حرکت فعال':'○ حرکت متوقف';rideTip.textContent=ride.parked?'داخل نشان بازگشت هستید.':('حلقه زرد را پیدا کنید و به داخل آن برگردید.');rideToggle.textContent=ride.motion?'توقف حرکت · M':'فعال کردن حرکت · M';rideToggle.setAttribute('aria-pressed',String(!!ride.motion));rideTop.setAttribute('aria-pressed',String(!!ride.topDown));moveHint.textContent='W/S حرکت · A/D چرخش · M توقف · ماوس چرخش دوربین · اسکرول زوم';}else moveHint.textContent='WASD / فلش‌ها · کلیک روی صحنه، نگاه آزاد · Esc خروج';
   lastEnvironment={...lastEnvironment,...weatherFromContext(context)};displayConditions();
   const now=Date.now(),ambientChange=finite(lastEnvironment.hour)&&(!finite(saved?.hour)||Math.abs(lastEnvironment.hour-saved.hour)>.02)||lastEnvironment.weather!==saved?.weatherAtSave;
   if((changed||newVisit||!saved||ambientChange)&&now-lastSaveTime>=4000&&!dialog.open)save(lastSafeStatus);
@@ -328,7 +344,7 @@ export function createExploreUI(config={}){
  }
  function setVisible(value){
   const next=!!value;if(visible&&!next&&lastStatus)save(lastStatus);
-  visible=next;hud.hidden=!next;if(!next){document.dispatchEvent(new CustomEvent('prism:look-release'));actionBtn.hidden=true;showSettings(false);}else{syncControls();displaySaveState();drawMap(lastStatus||saved||{zone:'city',position:[0,0,84],yaw:Math.PI,pitch:0})}
+  visible=next;hud.hidden=!next;if(!next){document.dispatchEvent(new CustomEvent('prism:look-release'));actionBtn.hidden=true;ridePanel.hidden=true;hud.dataset.riding='false';showSettings(false);}else{syncControls();displaySaveState();drawMap(lastStatus||saved||{zone:'city',position:[0,0,84],yaw:Math.PI,pitch:0})}
  }
  function flush(){if(lastStatus&&!destroyed)save(lastStatus)}
  function onVisibility(){if(document.visibilityState==='hidden')flush()}

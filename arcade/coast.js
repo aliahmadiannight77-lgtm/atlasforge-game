@@ -1,5 +1,6 @@
 // Northwind Bay: original fictional maritime scenery, static art displays only.
 // No naval combat, positioning logic, real berthing engineering or weapons operation.
+import {createScenicWake} from './scenic-wake.js';
 export function createCoast(T,sharedModels) {
  const group=new T.Group();group.position.set(105,0,0);group.visible=false;
  let count=0,failed=0,loading=null;
@@ -100,30 +101,49 @@ export function createCoast(T,sharedModels) {
  }
  // Fictional sightseeing ride: generic scenery motion in a broad display bay.
  // No ship systems, driving physics, navigational data, combat or weapons.
- const rides=new Map();let activeRide=null;
- function addRide(id,label,holder,size,entry,exit){rides.set(id,{id,label,holder,size,entry,exit,home:null,heading:0,x:480,z:0,top:null})}
- function ridePose(r){const ux=Math.sin(r.heading),uz=Math.cos(r.heading),back=Math.min(38,r.size*.23);return {id:r.id,label:r.label,x:r.x+group.position.x-ux*back,z:r.z-uz*back,y:r.top??(r.id==='dhow'?10:15),yaw:r.heading,pitch:-.28}}
+ const rides=new Map();let activeRide=null;const scenicWake=createScenicWake(T,group);
+ // Single high-contrast graphic return marker; it is an arcade checkpoint, not a real docking aid.
+ const returnMarker=new T.Group();returnMarker.visible=false;group.add(returnMarker);
+ const markerMat=new T.MeshBasicMaterial({color:0x9affc4,transparent:true,opacity:.84,depthWrite:false,side:T.DoubleSide});
+ const markerRing=new T.Mesh(new T.RingGeometry(.955,1,64),markerMat);markerRing.rotation.x=-Math.PI/2;returnMarker.add(markerRing);
+ const markerCore=new T.Mesh(new T.RingGeometry(.18,.22,32),markerMat);markerCore.rotation.x=-Math.PI/2;markerCore.position.y=.03;returnMarker.add(markerCore);
+ const markerArrow=new T.Group();returnMarker.add(markerArrow);
+ for(let i=0;i<4;i++){const k=i*Math.PI/2,arrow=new T.Mesh(new T.BoxGeometry(.025,.018,.14),markerMat);arrow.position.set(Math.sin(k)*.88,.04,Math.cos(k)*.88);arrow.rotation.y=k;markerArrow.add(arrow)}
+ function addRide(id,label,holder,size,entry,exit){rides.set(id,{id,label,holder,size,entry,exit,home:null,heading:0,x:480,z:0,top:null,motion:false,returnX:470,returnZ:0})}
+ function poseStatus(r){const distance=Math.hypot(r.x-r.returnX,r.z-r.returnZ),parked=distance<=Math.max(7,Math.min(20,r.size*.105));return {motion:r.motion,parked,canExit:parked&&!r.motion,returnDistance:distance,returnX:r.returnX+group.position.x,returnZ:r.returnZ}}
+ function ridePose(r){const ux=Math.sin(r.heading),uz=Math.cos(r.heading),back=Math.max(21,r.size*.85),height=Math.max(12,r.size*.35,(r.top??10)+7),X=r.x+group.position.x,Z=r.z;
+  return {id:r.id,label:r.label,x:X,z:Z,y:0,yaw:r.heading,pitch:-.55,camera:[X-ux*back,height,Z-uz*back],target:[X,Math.max(0,(r.top??10)*.23),Z],frameBack:r.size*.16,wakeParticles:scenicWake.status(),...poseStatus(r)}
+ }
  function rideNear(X,Z){if(activeRide)return null;let best=null,d=9;
   for(const r of rides.values()){if(!r.holder.children.length)continue;const dist=Math.hypot(X-r.entry.x,Z-r.entry.z);if(dist<(r.entry.radius||4)&&dist<d){d=dist;best=r.id}}
   return best;
  }
  function rideBoard(id){const r=rides.get(id);if(!r||activeRide||!r.holder.children.length)return null;
   r.home={position:r.holder.position.clone(),rotation:r.holder.rotation.clone()};r.holder.updateWorldMatrix(true,true);
-  const bounds=new T.Box3().setFromObject(r.holder);r.top=Math.max(4,bounds.max.y+2);
-  // A cut into a designated open-water art display, away from dock/shore props.
-  r.heading=0;r.x=470;r.z=Math.max(-155,Math.min(155,r.home.position.z*.45));
-  r.holder.position.set(r.x,r.home.position.y,r.z);activeRide=r.id;return ridePose(r);
+  // Exterior art orientation: the carrier's pointed end was facing the chase
+  // camera in the previous preview, and the handmade dhow has its bow at -Z.
+  // Keep the original static exhibit transform; rotate only the scenic art pose.
+  r.artYaw=r.id==='carrier'?r.home.rotation.y+Math.PI:r.id==='dhow'?Math.PI:r.home.rotation.y;
+  const bounds=new T.Box3().setFromObject(r.holder);r.top=Math.max(4,bounds.max.y);
+  // Wide fictional display bay; the checker is a visual game-space rule only.
+  r.heading=0;r.returnX=470;r.returnZ=Math.max(-155,Math.min(155,r.home.position.z*.45));r.x=r.returnX;r.z=r.returnZ;r.motion=false;
+  scenicWake.clear();returnMarker.position.set(r.returnX,-.28,r.returnZ);returnMarker.scale.set(Math.max(12,r.size*.57),1,Math.max(12,r.size*.57));returnMarker.visible=true;
+  markerMat.color.set(0x9affc4);r.holder.position.set(r.x,r.home.position.y,r.z);r.holder.rotation.y=r.artYaw;activeRide=r.id;return ridePose(r);
  }
+ function rideToggle(id){const r=rides.get(id);if(!r||activeRide!==id)return null;r.motion=!r.motion;return ridePose(r)}
  function rideStep(id,forward,side,dt){const r=rides.get(id);if(!r||activeRide!==id)return null;
   dt=Math.max(0,Math.min(.09,Number(dt)||0));forward=Math.max(-1,Math.min(1,Number(forward)||0));side=Math.max(-1,Math.min(1,Number(side)||0));
-  r.heading=(r.heading-side*dt*.9+Math.PI*4)%(Math.PI*2);r.x=Math.max(315,Math.min(690,r.x+Math.sin(r.heading)*forward*13*dt));r.z=Math.max(-240,Math.min(240,r.z+Math.cos(r.heading)*forward*13*dt));
-  r.holder.position.set(r.x,r.home.position.y,r.z);r.holder.rotation.y=r.home.rotation.y+r.heading;return ridePose(r);
+  const oldX=r.x,oldZ=r.z;
+  if(r.motion){r.heading=(r.heading-side*dt*1.05+Math.PI*4)%(Math.PI*2);r.x=Math.max(315,Math.min(690,r.x+Math.sin(r.heading)*forward*32*dt));r.z=Math.max(-240,Math.min(240,r.z+Math.cos(r.heading)*forward*32*dt));
+   r.holder.position.set(r.x,r.home.position.y,r.z);r.holder.rotation.y=r.artYaw+r.heading;
+  }
+  scenicWake.update(dt,r,oldX,oldZ);markerMat.color.set(poseStatus(r).parked?0x9affc4:0xffd26e);return ridePose(r);
  }
- function rideExit(id){const r=rides.get(id);if(!r||activeRide!==id||!r.home)return null;
-  r.holder.position.copy(r.home.position);r.holder.rotation.copy(r.home.rotation);r.home=null;activeRide=null;
+ function rideExit(id,force=false){const r=rides.get(id);if(!r||activeRide!==id||!r.home||(!force&&!poseStatus(r).canExit))return null;
+  r.holder.position.copy(r.home.position);r.holder.rotation.copy(r.home.rotation);r.home=null;r.motion=false;activeRide=null;returnMarker.visible=false;scenicWake.clear();
   const {x,z,yaw}=r.exit;return {id:r.id,label:r.label,x,z,y:walkSurface(x,z)??0,yaw};
  }
- const scenicRide={near:rideNear,board:rideBoard,step:rideStep,exit:rideExit,status:id=>id===activeRide?ridePose(rides.get(id)):null,label:id=>rides.get(id)?.label??'',active:()=>activeRide};
+ const scenicRide={near:rideNear,board:rideBoard,step:rideStep,toggle:rideToggle,exit:rideExit,status:id=>id===activeRide?ridePose(rides.get(id)):null,label:id=>rides.get(id)?.label??'',active:()=>activeRide};
  const slots=[];
  function staticArt(id,x,z,size,parallelToZ=true,y=0,rot=null){const holder=new T.Group();holder.position.set(x,y,z);group.add(holder);slots.push({id,holder,size,parallelToZ,rot});return holder}
  function fit(obj,slot){const a=obj.clone(true),bounds=new T.Box3().setFromObject(a),s=bounds.getSize(new T.Vector3()),c=bounds.getCenter(new T.Vector3()),scale=slot.size/Math.max(s.x,s.y,s.z);a.scale.setScalar(scale);a.position.set(-c.x*scale,-bounds.min.y*scale-(typeof slot.id==='number'?Math.min(7,s.y*scale*.23):0),-c.z*scale);slot.holder.rotation.y=slot.rot??((s.x>s.z)===slot.parallelToZ?Math.PI/2:0);slot.holder.add(a);count++;if(typeof slot.id==='string'){slot.holder.updateMatrixWorld(true);const b=new T.Box3().setFromObject(slot.holder);obstacle((b.min.x+b.max.x)/2-group.position.x,(b.min.z+b.max.z)/2-group.position.z,b.max.x-b.min.x,b.max.z-b.min.z)}}
@@ -285,7 +305,7 @@ export function createCoast(T,sharedModels) {
  async function load(){if(loading)return loading;loading=(async()=>{const manifest=await fetch('scenery.json').then(r=>r.json());const source=new Map();await Promise.all(exhibits.map(e=>new Promise(resolve=>{const m=manifest.find(a=>a.numericId===e.id);if(!m){failed++;resolve();return}new T.GLTFLoader().load(m.local,a=>{source.set(e.id,a.scene);resolve()},undefined,()=>{failed++;resolve()})})));for(const e of slots){const o=typeof e.id==='number'?source.get(e.id):sharedModels.get(e.id);if(o)fit(o,e);else failed++}return status()})();return loading}
  function aim(camera,index){const a=views[index];camera.position.copy(group.position).add(new T.Vector3(...a.pos));camera.lookAt(group.position.clone().add(new T.Vector3(...a.look)))}
  function setNight(enabled){
-  const n=enabled?1:0;waterUniforms.night.value=n;
+  const n=enabled?1:0;waterUniforms.night.value=n;scenicWake.setNight(enabled);
   waterUniforms.deep.value.set(enabled?0x081b34:0x0b4967);
   waterUniforms.shallow.value.set(enabled?0x214d55:0x55aaa1);
   waterUniforms.skyTint.value.set(enabled?0x354969:0x9dbfd6);

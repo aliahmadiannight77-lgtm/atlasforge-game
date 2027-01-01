@@ -194,7 +194,7 @@ function worldLife(dt,now){
  if(weather){weatherState=weather.update(dt,view==='map-tour'?mapCamera:camera,!scenic||inside||view==='map-tour');if(scenic&&now-lastAtmosphere>150){lastAtmosphere=now;applyAtmosphere(weatherState,inside);if(weatherState.mode==='auto'||weatherState.weather==='rain'||weatherState.dayMode==='auto')baseDirty=coastDirty=landDirty=mapDirty=explorerDirty=true}}
  if(view==='explore'&&explorerReady){
   if(now-lastHUD>250){lastHUD=now;worldUI?.update(es,{...weatherState,weather:weatherState?.weather||'clear',time:weatherState?.timeLabel,night:nightMode})}
-  worldAudio?.update(dt,{zone:es?.zone,moving:lastExploreMoving,running:key.has('shift'),weather:weatherState?.weather||'clear',rainAmount:weatherState?.rain||0,night:nightMode})
+  worldAudio?.update(dt,{zone:es?.zone,moving:lastExploreMoving&&!es?.riding,running:key.has('shift')&&!es?.riding,weather:weatherState?.weather||'clear',rainAmount:weatherState?.rain||0,night:nightMode})
  }
 }
 function hideExplorer(){photoMode=false;$('photoBtn').hidden=true;$('photoBtn').textContent='◉ عکس';if(view==='explore'&&explorerReady)worldUI?.save(explorer?.status(),{weather:weatherState?.weather,time:weatherState?.timeLabel,hour:weatherState?.hour,night:nightMode});worldUI?.setVisible(false);worldAudio?.setActive(false);population?.setVisible(false);explorer?.disable();explorerReady=false;explorerDrag=null;$('exploreHud').hidden=true;$('exploreZone').hidden=true;$('walkControls').hidden=true;world.visible=true;actor.visible=true;fx.visible=true;}
@@ -307,7 +307,8 @@ function collectWalkBlockers(){
  // The coast owns its terrain and precise pier/deck footprints. Bounding whole
  // coastal groups would incorrectly block walkways and gangways.
  airfield.group.updateMatrixWorld(true);
- for(const o of airfield.group.children){if(o.isGroup&&o.visible)include(o)}
+ for(const o of airfield.group.children){if(o.isGroup&&o.visible&&!o.userData.walkThrough)include(o)}
+ list.push(...(airfield.walkColliders||[]));
  return list;
 }
 async function explore(savedOverride=null){

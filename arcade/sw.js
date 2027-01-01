@@ -1,6 +1,6 @@
 // The arcade is deliberately network-only: no outdated application shell or executable cache.
 // Increment on each release and retain user-controlled activation.
-const PRISM_SW_VERSION = '1.0.1';
+const PRISM_SW_VERSION = '1.0.2';
 self.addEventListener('install',()=>{});
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
   // Delete only caches previously owned by this app; never unrelated site caches.

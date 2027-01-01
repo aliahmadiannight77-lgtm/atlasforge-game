@@ -1,4 +1,4 @@
-# AtlasForge Prism Android v1.0.0
+# AtlasForge Prism Android v1.0.2
 - Package: `com.atlasforge.prism`; Android 7+ (API 24), target SDK 35; landscape; WebGL through a **native Kotlin Android WebView host**, not a native 3D engine.
 - The packaged `arcade/` is served from a confined synthetic HTTPS origin (`appassets.androidplatform.net`) and persists its own DOM storage. Network navigation and arbitrary remote scripts/pages are blocked. Static public gallery GLB art can be fetched solely from the official AtlasForge art host.
 - The legacy experimental native renderer is archived in `experimental/`; not compiled or used.

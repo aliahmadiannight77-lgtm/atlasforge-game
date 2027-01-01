@@ -1,6 +1,6 @@
 # OPERATION PRISM · AtlasForge Game
 
-**Version 1.0.1 — exploration and desktop update.** A fictional three-dimensional
+**Version 1.0.2 — scenic exploration update.** A fictional three-dimensional
 world and arcade exploration game using original AtlasForge 3D visual models.
 
 - [Play in your browser](https://atlasforge-game.codebox-lab.workers.dev/)
@@ -11,7 +11,8 @@ world and arcade exploration game using original AtlasForge 3D visual models.
 - First-person exploration with city, forests, mountains, a suspension bridge,
   large bay, two harbors, a fictional airfield exhibit and underground art gallery.
 - Continuous bridge ramps, connected streets, road curbs and traffic signs, mixed woodland, walkable public waterfront and a scenic road tunnel.
-- Fictional scenic rides aboard visual ship exhibits with generic game movement and safe dock return.
+- Fictional scenic rides aboard visual ship exhibits: E interaction, M movement toggle, low rear chase camera, independent full orbit, zoom and return marker. Decorative wake fades when motion stops.
+- Three additional static museum display pavilions with original AtlasForge Dune, Arden and Boreal artwork.
 - Civilian pedestrians, decorative vehicle traffic, weather and a 36-minute automatic time-of-day cycle,
   procedural environmental sounds, minimap, local progress and accessibility/UI settings.
 - Optional fictional arcade missions, independent from exploration.

@@ -1,15 +1,15 @@
 {
-  "version": "1.0.1",
+  "version": "1.0.2",
   "web": {
     "url": "https://atlasforge-game.codebox-lab.workers.dev/"
   },
   "windows": {
-    "url": "https://github.com/aliahmadiannight77-lgtm/atlasforge-game/releases/download/v1.0.1/AtlasForge-Prism-Windows-x64.exe",
-    "sha256": "69e1812cd69e5a4f01775173083a89e3c8ed3f1bd13a08a727ed16e5da36ca8c"
+    "url": "https://github.com/aliahmadiannight77-lgtm/atlasforge-game/releases/download/v1.0.2/AtlasForge-Prism-Windows-x64.exe",
+    "sha256": "cb295e1b2be600ba8fa2fc330823eee275956fce92aa1cc5d0829694b46d9065"
   },
   "android": {
-    "url": "https://github.com/aliahmadiannight77-lgtm/atlasforge-game/releases/download/v1.0.1/AtlasForge-Prism-Android.apk",
-    "sha256": "10ca547bf71eb71174d9f8f89597735ad7138a2c42a579debdd367e53371ffa8",
-    "versionCode": 10001
+    "url": "https://github.com/aliahmadiannight77-lgtm/atlasforge-game/releases/download/v1.0.2/AtlasForge-Prism-Android.apk",
+    "sha256": "468dec14752b31c361ac6ab1e29f261d7ecd0a3f643fca673b2fad1bdb9b796f",
+    "versionCode": 10002
   }
 }

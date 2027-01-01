@@ -1,5 +1,6 @@
 // Fictional airfield scenery. Purely visual props; no aircraft or weapons operation,
 // real-world base planning, placement rules, or operational dimensions.
+import {addMuseumSheds} from "./museum-sheds.js";
 export function createAirfield(T,sharedModels) {
  const group=new T.Group();group.name='Northwind airfield exhibit';group.position.set(-475,0,-395);group.visible=false;
  const mats=new Map(),rand=(()=>{let s=741;return ()=>((s=(1664525*s+1013904223)>>>0)/4294967296)})();
@@ -168,15 +169,17 @@ export function createAirfield(T,sharedModels) {
  for(const x of [-30,-12,6,24,42,60,78]){cylinder(x,1.45,215,.25,2.9,0x71664f);const t=new T.Mesh(new T.IcosahedronGeometry(2.0,1),mat(0x536d55));t.position.set(x,3.7,215);t.scale.set(1.3,1.25,1.1);group.add(t)}
  for(const x of [-40,-4,30,65,98])lamp(x,196);
  sign('WELCOME · MUSEUM',2.25,.73,group,25,1.64,189,0,true);
+ const museumSheds=addMuseumSheds(T,group,{mat,flat,box,sign,slot,paved,paths,warmLight,windowMat});
  const views=[
   {label:'نمای محوطهٔ نمایشگاهی',position:[344,328,405],look:[46,0,-28]},
   {label:'محوطهٔ جدید آشیانه‌ها',position:[-11,23,-7],look:[34,5,-63]},
   {label:'ساختمان‌های خدماتی',position:[146,55,-86],look:[43,4,-163]},
   {label:'نمای محوطه و انبار',position:[305,75,136],look:[219,3,-33]},
   {label:'نمای هوایی',position:[142,35,111],look:[47,5,24]},
-  {label:'میدان بازدیدکنندگان',position:[-86,22,109],look:[-170,3,-26]}
+  {label:'میدان بازدیدکنندگان',position:[-86,22,109],look:[-170,3,-26]},
+  {label:'گالری آثار ثابت',position:[158,16,299],look:[158,3,219]}
  ];
  function aim(camera,index){const v=views[index];camera.position.copy(group.position).add(new T.Vector3(...v.position));camera.lookAt(group.position.clone().add(new T.Vector3(...v.look)))}
- function status(){return {loaded,failed,slots:slots.length,unique:new Set(slots.map(s=>s.id)).size,footprint:539*490,walkBounds:{minX:-698,maxX:-159,minZ:-668,maxZ:-178,visitorEntry:[-167,-215]},manifest}}
- return {group,load,aim,status,views,setNight,walkBounds:{minX:-698,maxX:-159,minZ:-668,maxZ:-178,visitorEntry:[-167,-215]}};
+ function status(){return {loaded,failed,slots:slots.length,unique:new Set(slots.map(s=>s.id)).size,footprint:539*490,museumSheds:museumSheds.pavilions.length,museumStaticArt:museumSheds.holders.length,museumStaticArtReady:museumSheds.holders.filter(h=>h.children.length>0).length,walkBounds:{minX:-698,maxX:-159,minZ:-668,maxZ:-178,visitorEntry:[-167,-215]},manifest}}
+ return {group,load,aim,status,views,setNight,walkColliders:museumSheds.colliders,walkBounds:{minX:-698,maxX:-159,minZ:-668,maxZ:-178,visitorEntry:[-167,-215]}};
 }

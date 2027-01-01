@@ -78,5 +78,41 @@
     "attribution": "Canyon Supply Warehouse by AtlasForge 3D. Credit the artist, link to CC BY 4.0 and indicate changes.",
     "sha256": "029c67beeeb2bcaf3d01a12bfd84707d4582d71d1a0ad47ef8be9e685406bf2d",
     "local": "base-assets/1118.glb"
+  },
+  {
+    "numericId": 1004,
+    "name": "Dune 08",
+    "category": "armor",
+    "file": "models/dune/Dune-08.glb",
+    "license": "CC BY 4.0",
+    "attribution": "Dune 08 by AtlasForge 3D. Credit the artist, link to CC BY 4.0 and indicate changes.",
+    "source": "https://atlasforge-3d.codebox-lab.workers.dev/models/dune/Dune-08.glb",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "local": "museum-assets/1004.glb",
+    "sha256": "6cfca3bb7d580bb9df574baafa48f60bd9dbe5b24ec2413ffba73072b2bbbb16"
+  },
+  {
+    "numericId": 1018,
+    "name": "Arden 10",
+    "category": "armor",
+    "file": "models/arden/arden.glb",
+    "license": "CC BY 4.0",
+    "attribution": "Arden 10 by AtlasForge 3D. Credit the artist, link to CC BY 4.0 and indicate changes.",
+    "source": "https://atlasforge-3d.codebox-lab.workers.dev/models/arden/arden.glb",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "local": "museum-assets/1018.glb",
+    "sha256": "380fd15caa4b6f766bcab1fea1e26eca8d89e3a9c130102d1a449c4608a7b877"
+  },
+  {
+    "numericId": 1019,
+    "name": "Boreal 11",
+    "category": "armor",
+    "file": "models/boreal/boreal.glb",
+    "license": "CC BY 4.0",
+    "attribution": "Boreal 11 by AtlasForge 3D. Credit the artist, link to CC BY 4.0 and indicate changes.",
+    "source": "https://atlasforge-3d.codebox-lab.workers.dev/models/boreal/boreal.glb",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "local": "museum-assets/1019.glb",
+    "sha256": "bf50dffc7b78e6613b8b2ff6f9312a5420b5d47e97c97684167f26ebfa89ada1"
   }
 ]

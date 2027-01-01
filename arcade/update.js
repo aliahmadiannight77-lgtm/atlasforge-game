@@ -3,7 +3,7 @@ export const MANIFEST_URL = 'https://raw.githubusercontent.com/' + REPO + '/main
 const RELEASE_PREFIX = 'https://github.com/' + REPO + '/releases/download/';
 const CHECK_INTERVAL = 15 * 60 * 1000;
 const TIMEOUT = 8000;
-export const PRISM_VERSION = '1.0.1';
+export const PRISM_VERSION = '1.0.2';
 const parseVersion = value => typeof value === 'string' && /^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$/.test(value) ? value.split('.').map(Number) : null;
 export function compareVersions(a,b) {
   const x=parseVersion(a),y=parseVersion(b);
@@ -65,7 +65,7 @@ export function createUpdateUI(){
     action=document.getElementById('prismUpdateApply'), retry=document.getElementById('prismUpdateRetry');
   const native=nativeBridge();
   let platform=native?'android':'web', version=native?.version||PRISM_VERSION, desktop=null,
-    registration=null, latest=null, busy=false, applying=false, pending=null, checked=0, disposed=false, nativeTimeout=null;
+    registration=null, latest=null, busy=false, applying=false, pending=null, checked=0, disposed=false, nativeTimeout=null, announcedVersion=null;
   function setVersion(v){version=v;badge.textContent=label(v); local.textContent=label(v);}
   setVersion(version);
   function open(){if(!dialog.open)dialog.showModal();}
@@ -73,6 +73,7 @@ export function createUpdateUI(){
     dialog.dataset.state=state;
     checkBtn.dataset.state=state;
     menuBtn.dataset.state=state;
+    if(platform==='windows'){menuBtn.textContent=state==='available'?'نسخه جدید آماده نصب · به‌روزرسانی':'بررسی به‌روزرسانی';checkBtn.title=state==='available'?'نسخه جدید آماده نصب است':'بررسی به‌روزرسانی';}
   }
   function render(mode,text,release=null){
     setStatus(mode);
@@ -95,6 +96,8 @@ export function createUpdateUI(){
         render('unavailable','بسته معتبر اندروید هنوز منتشر نشده است.',data);
       }else{
         render('available', platform==='windows'?'نسخه جدید پس از تأیید شما دریافت و صحت فایل بررسی می‌شود.':platform==='android'?'برای بررسی نصب امن، دکمهٔ بررسی را بزنید.':'با بارگذاری مجدد، نسخه منتشرشده دریافت می‌شود. پیشرفت ذخیره‌شده حفظ می‌شود.',data);
+        // Show an automatic notice once per newer desktop release, without interrupting gameplay.
+        if(platform==='windows'&&announcedVersion!==data.version&&menuBtn.getClientRects().length){announcedVersion=data.version;open();}
       }
     }else{
       render('current','نسخه فعلی به‌روز است.',data);

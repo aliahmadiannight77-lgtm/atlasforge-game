@@ -38,3 +38,10 @@ instanced art, weather and rain are original simulated scenery effects,
 and environmental/footstep sounds are original Web Audio synthesis (no
 recordings or music). The orientation minimap and save settings are stored
 locally in the browser and depict only the imaginary world.
+
+Northwind Static Art Court presents Dune 08 / Arden 10 / Boreal 11 by
+AtlasForge 3D, unchanged licensed CC BY 4.0 static GLB artwork. The original
+source file paths, local copies and SHA-256 digests are recorded in
+`base-assets.json`. The only presentation transforms are normalization to the
+fictional scene and orientation on public museum plinths; no model geometry,
+animation or operation is added. License: https://creativecommons.org/licenses/by/4.0/

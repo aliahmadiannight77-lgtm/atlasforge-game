@@ -16,7 +16,7 @@ import (
 //go:embed setup.exe
 var installer []byte
 var installerSHA string
-var version = "1.0.1"
+var version = "1.0.2"
 
 func showError(err error) {
     mb:=syscall.NewLazyDLL("user32.dll").NewProc("MessageBoxW")

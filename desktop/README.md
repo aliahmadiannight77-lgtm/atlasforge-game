@@ -1,5 +1,5 @@
 # AtlasForge Prism Windows desktop app
-Version 1.0.1 introduces a dedicated desktop application. Windows users run
+Since version 1.0.1, Prism ships as a dedicated desktop application. Windows users run
 **AtlasForge-Prism-Windows-x64.exe**, follow the per-user setup screen and launch
 **AtlasForge Prism** from Start or Desktop. No Edge/Chrome installation, separate
 console or web browser is required. The game window includes its own Chromium
