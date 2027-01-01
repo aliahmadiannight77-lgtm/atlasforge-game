@@ -44,7 +44,7 @@ void main(){
  gl_FragColor=vec4(mix(col,ncol,night),1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
-}` }));sky.renderOrder=-100;scene.add(sky);scene.add(camera);
+}` }));sky.material.depthWrite=false;sky.renderOrder=-100;scene.add(sky);scene.add(camera);
 const shadowCanvas=document.createElement('canvas');shadowCanvas.width=128;shadowCanvas.height=128;const shadowCtx=shadowCanvas.getContext('2d'),shadowGrad=shadowCtx.createRadialGradient(64,64,10,64,64,64);shadowGrad.addColorStop(0,'rgba(24,28,31,0.42)');shadowGrad.addColorStop(.6,'rgba(24,28,31,0.19)');shadowGrad.addColorStop(1,'rgba(24,28,31,0)');shadowCtx.fillStyle=shadowGrad;shadowCtx.fillRect(0,0,128,128);const shadowTexture=new T.CanvasTexture(shadowCanvas),contactMat=new T.MeshBasicMaterial({map:shadowTexture,transparent:true,depthWrite:false});
 let cityStreet=false,airfield=null,airfieldView=0,baseDirty=true,coast=null,coastView=0,coastDirty=true,coastHidden=[],mapGround=null,mapCamera=null,mapDirty=true,mapGroundWasVisible=true,landscape=null,landView=0,landDirty=true,landWalking=false,landDrag=null,nightMode=false,explorer=null,explorerDirty=true,explorerDrag=null,explorerReady=false,population=null,weather=null,worldUI=null,worldAudio=null,lastRender=0,lastAtmosphere=0,lastHUD=0,lastExploreMoving=false,rideRunning=false,weatherState=null,syncedNight=null,photoMode=false;
 
@@ -183,6 +183,12 @@ function applyAtmosphere(ws,indoors){
   if(Array.isArray(ws.sunDirection)){sky.material.uniforms.sunDir.value.set(...ws.sunDirection);sun.position.set(...ws.sunDirection).multiplyScalar(95)}sun.color.set(ws.sunColor);sun.intensity=ws.sunIntensity;ambient.intensity=ws.ambientIntensity;scene.fog.color.set(ws.fogColor);
   const near=view==='map-tour'?1750:view==='base-tour'?560:view==='sea-tour'?740:550,far=view==='map-tour'?3200:view==='base-tour'?1250:view==='sea-tour'?2000:2000;
   scene.fog.near=near*(1-ws.fog)+36*ws.fog;scene.fog.far=far*(1-ws.fog)+285*ws.fog;
+  if(view==='explore'){
+   const coastWeight=Math.max(0,Math.min(1,(camera.position.x-1280)/100,(595-camera.position.z)/100));
+   const limit=$('quality').value==='high'?1080:$('quality').value==='low'?510:685;
+   camera.far=2200+(limit-2200)*coastWeight;camera.updateProjectionMatrix();
+   scene.fog.far=Math.min(scene.fog.far,camera.far-12);scene.fog.near=Math.min(scene.fog.near,scene.fog.far*.48)
+  }
  }
  if(syncedNight!==dark){syncedNight=dark;nightMode=dark;$('nightBtn').textContent=dark?'☀ روز':'☾ شب';urbanLampMat.color.set(dark?0xffd29b:0xd3d9d6);coast?.setNight?.(dark);airfield?.setNight?.(dark);landscape?.setNight?.(dark)}
 }
@@ -222,7 +228,7 @@ function move(dt){let dx=(key.has('d')||key.has('arrowright')?1:0)-(key.has('a')
 function updateHud(){if(!state)return;const s=state,m=SECTORS[s.level];$('score').textContent=fa(s.score);$('clock').textContent=String(Math.floor(s.seconds/60)).padStart(2,'0')+':'+String(Math.floor(s.seconds%60)).padStart(2,'0');$('shieldVal').textContent=fa(s.shield)+'٪';$('shieldProg').style.width=s.shield+'%';$('pulseProg').style.width=s.cooldown>0?(1-s.cooldown/2.8)*100+'%':s.energy+'%';$('pulseVal').textContent=s.cooldown>0?'CHARGING':'READY';$('missionProg').style.width=progress(s)*100+'%';let hint='هسته‌ها '+fa(s.cores)+' از '+fa(m.cores)+' را بازیابی کن.';if(m.kind==='hold'&&s.cores>=m.cores&&!objectiveReady(s))hint='در دایره طلایی بمان: '+fa(s.hold)+' از '+fa(m.hold)+' ثانیه';if(objectiveReady(s))hint='به دایره سبزِ خروج برو.';$('objective').textContent=hint;drawMini()}
 function drawMini(){const ca=$('mini'),c=ca.getContext('2d'),size=ca.width,sc=size/230,to=(x,z)=>[(x+115)*sc,(z+115)*sc];c.fillStyle='#0d2637';c.fillRect(0,0,size,size);c.fillStyle='#243c49';c.fillRect(size/2-7,0,14,size);c.fillRect(0,size/2-7,size,14);for(const o of obstacles){const [x,y]=to(o.x,o.z);c.fillStyle='#526674';c.fillRect(x-o.r*sc,y-o.r*sc,o.r*sc*2,o.r*sc*2)}function dot(x,z,r,color){const [a,b]=to(x,z);c.fillStyle=color;c.beginPath();c.arc(a,b,r,0,Math.PI*2);c.fill()}for(const o of cores)if(!o.done)dot(o.x,o.z,3,'#50dfd1');for(const h of hazards)if(h.wait<=0)dot(h.x,h.z,2.4,'#ffc37a');if(beacon.g.visible)dot(beacon.x,beacon.z,4,'#ffc37a');if(exit.g.visible)dot(exit.x,exit.z,5,'#50ff9c');dot(...state.position,4,'#fff')}
 function loop(now){requestAnimationFrame(loop);const exploreDt=Math.min(Math.max((now-last)/1000,0),.09),dt=Math.min(exploreDt,.05);last=now;gameTime+=dt;frame++;if(view==='playing'&&state&&!paused){move(dt);if(frame%4===0)updateHud();const [x,z]=state.position;const target=v3(x,20,z+29);camera.position.lerp(target,Math.min(dt*4.5,1));camera.lookAt(x,0,z-5)}
- else if(view==='explore'){const boat=coast.scenicRide.boat();if(landscape.animateLift(boat,exploreDt))explorerDirty=true;const before=explorer.status().position;if(before[0]>920||boat)explorerDirty=true;landscape.east.update(exploreDt,before[0],before[2]);if(explorerReady&&!photoMode&&!$('prismExploreSettings')?.open&&explorer?.step(key,exploreDt))explorerDirty=true;const after=explorer?.status().position;lastExploreMoving=!!before&&!!after&&(Math.abs(after[0]-before[0])+Math.abs(after[2]-before[2])>.0001)}
+ else if(view==='explore'){const boat=coast.scenicRide.boat();if(landscape.animateLift(boat,exploreDt))explorerDirty=true;const before=explorer.status().position;if(before[0]>920||boat)explorerDirty=true;landscape.east.update(exploreDt,before[0],before[2],weatherState);if(explorerReady&&!photoMode&&!$('prismExploreSettings')?.open&&explorer?.step(key,exploreDt))explorerDirty=true;const after=explorer?.status().position;lastExploreMoving=!!before&&!!after&&(Math.abs(after[0]-before[0])+Math.abs(after[2]-before[2])>.0001)}
  else if(view==='land-tour'){if(landWalking){if(landscape?.walkStep(camera,key,dt))landDirty=true}else landscape?.aim(camera,landView)}
  else if(view==='map-tour'){}
  else if(view==='sea-tour'){coast?.aim(camera,coastView)}
@@ -254,7 +260,7 @@ $('mapBtn').onclick=async()=>{ensureWorldFeatures();
  coastHidden=world.children.filter(o=>o.position.x>=113||o.userData.id).map(o=>[o,o.visible]);for(const [o] of coastHidden)o.visible=false;
  mapGroundWasVisible=airfield.group.children[0].visible;airfield.group.children[0].visible=false;
  if(!mapGround){mapGround=quad(1300,1550,soil);mapGround.position.set(-476,-.39,-125);scene.add(mapGround)}
- landscape.east.update(0,1400,590);mapGround.visible=true;
+ landscape.east.update(0,1400,590,weatherState,true);mapGround.visible=true;
  if(!mapCamera){mapCamera=new T.OrthographicCamera(-1200,1200,720,-720,2,3500);mapCamera.up.set(0,0,-1);mapCamera.position.set(375,1350,0);mapCamera.lookAt(375,0,0)}
  scene.fog.near=1750;scene.fog.far=3200;
  $('mapLabels').hidden=false;resize();mapDirty=true;mapLabels();notice('نمای کلی جهان بازی · بارگذاری مدل‌ها');

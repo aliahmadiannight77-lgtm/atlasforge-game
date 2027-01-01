@@ -1,3 +1,4 @@
+import {parks} from './energy.js';
 import {eastSurface} from './east.js';
 // First-person scenic pedestrian exploration. No weapon or vehicle controls.
 export const PLAYER_EYE_HEIGHT=1.63, PLAYER_RADIUS=.26;
@@ -47,6 +48,7 @@ export function createExplorer(T,camera,onZone){
  }
  const left=makeArm(-1),right=makeArm(1);
  const places={
+  ...Object.fromEntries(parks.map(([id,label,name,z])=>[id,{label:label+' · '+name,p:[1540,.1,z+119],yaw:Math.PI}])),
   depot:{label:'پارکینگ و پرواز',p:[1146,.08,550],yaw:Math.PI},
   aurora:{label:'نیروگاه اتمی',p:[1130,.08,795],yaw:Math.PI},
   helio:{label:'مزرعه خورشیدی',p:[1400,.08,795],yaw:Math.PI},

@@ -1,8 +1,10 @@
+import {parks} from './energy.js';
 // Operation Prism: a decorative orientation map and local-only exploration preferences.
 // This UI shows the fictional world, not real geographic or operational information.
 const SAVE_KEY='prism.explore.v1', SETTINGS_KEY='prism.explore.settings.v1';
 const WORLD={minX:-1050,maxX:1800,minZ:-1150,maxZ:1150};
 const zones={
+ ...Object.fromEntries(parks.map(([id,label,name,z,icon])=>[id,{label:label+' · '+name,x:1540,z:z+119,lx:1510,lz:z-45,mark:name,icon}])),
  depot:{label:'پارکینگ و پرواز',x:1146,z:550,mark:'DEPOT',lx:1146,lz:640},
  aurora:{label:'نیروگاه اتمی',x:1130,z:795,mark:'AURORA',lx:1130,lz:885},
  helio:{label:'مزرعه خورشیدی',x:1400,z:795,mark:'HELIO',lx:1400,lz:885},
@@ -293,7 +295,10 @@ export function createExploreUI(config={}){
   path([[-1048,-240],[-840,-280],[-690,-65],[-765,52],[-1010,0]],'#4d7a58');
   path([[-890,10],[-470,-30],[-210,185],[-255,540],[-735,678],[-1050,525]],'#53785880');
   // Road ribbon layer: only generalized visitor connections.
+  for(const [,,,z] of parks)path([[1375,z-190],[1705,z-190],[1705,z+190],[1375,z+190]],'#759161','#b6c79e');
   const route=(pts)=>{sc.lineCap='round';sc.lineJoin='round';path(pts,null,'#dae0c499',2.7);path(pts,null,'#39484d',1.6)};
+  route([[1670,590],[1670,-690]]);
+  for(const [,,,z] of parks)route([[1670,z+112],[1440,z+112]]);
   route([[1100,380],[1130,380],[1130,1030],[1670,1030],[1670,590],[1130,590]]);route([[1400,590],[1400,1030]]);route([[1040,818],[1760,818]]);
   route([[-30,84],[30,200],[48,380],[73,380],[174,380],[1012,380],[1100,380]]);
   route([[-109,-47],[-140,-112],[-130,-150],[-190,-223]]);
@@ -314,6 +319,7 @@ export function createExploreUI(config={}){
   sc.font='bold 8px Tahoma, Arial, sans-serif';sc.textBaseline='middle';
   for(const [id,zone] of Object.entries(zones)){
    const active=visited.has(id),[a,b]=p(zone.lx,zone.lz);sc.beginPath();sc.arc(a,b,active?2.6:1.9,0,Math.PI*2);sc.fillStyle=active?'#c6f5d6':'#b9c5c08c';sc.fill();sc.strokeStyle='#203743';sc.lineWidth=.9;sc.stroke();
+   if(zone.icon){sc.save();sc.font='bold 12px Arial';sc.fillStyle='#ffdd8c';sc.fillText(zone.icon,a,b-2);sc.restore()}
    const text=zone.mark,tw=sc.measureText(text).width;sc.fillStyle=active?'#143b3eb8':'#263b3d9c';sc.fillRect(a-tw/2-2,b+4,tw+4,11);sc.fillStyle=active?'#ebfff0':'#d0d9d6';sc.fillText(text,a,b+9.4);
   }
   sc.textAlign='center';sc.font='bold 12px Arial,sans-serif';sc.fillStyle='#edf4ef';sc.fillText('N',14,14);sc.beginPath();sc.moveTo(14,18);sc.lineTo(11,25);sc.lineTo(17,25);sc.closePath();sc.fillStyle='#afdfcc';sc.fill();

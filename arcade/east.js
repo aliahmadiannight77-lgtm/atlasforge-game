@@ -1,11 +1,14 @@
+import {createParks,parkSurface} from './energy.js';
 // Eastbank public promenade. One footprint per solid or row, shared by rides and walkers.
 export function eastSurface(x,z){
- if(x<1000||x>1800||z<495||z>1120)return null;
+ if(z<495)return parkSurface(x,z);
+ if(x<1000||x>1800||z>1120)return null;
  if(Math.abs(z-875)<15&&[1130,1400,1670].every(a=>Math.abs(x-a)>8))return null;
  return .08
 }
 export function createEast(T,{outdoors,box,slab,batchBox,mat,glow,panel,roadLamp,walkColliders,meadowMap,road,modelObject}){
- const g=new T.Group(),steam=[],light=glow(0xffdb8a);
+ const parks=createParks(T,{outdoors,walkColliders,batchBox,panel});
+ const g=new T.Group(),buildings=[],steam=[],light=glow(0xffdb8a);
  outdoors.add(g);
  const block=(x,z,w,d)=>walkColliders.push({minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2});
  const tile=(x,y,z,w,h,d,c,a=0)=>batchBox(g,x,y,z,w,h,d,typeof c==='number'?mat(c):c,a);
@@ -25,10 +28,10 @@ export function createEast(T,{outdoors,box,slab,batchBox,mat,glow,panel,roadLamp
   for(const x of [1130,1400,1670])for(let i=-6;i<=6;i+=2)tile(x+i,.1,z+11,1,.02,4,0xf2efe3)
  }
  function building(role,x,z,size,title){
-  const o=modelObject(role,size);o.position.set(x,0,z);g.add(o);
+  const o=modelObject(role,size);o.position.set(x,0,z);g.add(o);buildings.push(o);
   const b=new T.Box3().setFromObject(o),d=b.getSize(new T.Vector3());
   block(x,z,d.x,d.z);
-  panel(g,title,x,4,z+d.z/2+.25,Math.min(19,size*.7))
+  panel(o,title,0,4,d.z/2+.25,Math.min(19,size*.7))
  }
  function plume(x,z,y){
   for(let i=0;i<6;i++){
@@ -100,8 +103,10 @@ export function createEast(T,{outdoors,box,slab,batchBox,mat,glow,panel,roadLamp
  }
  let time=0;
  return {blocked:(x,z)=>Math.abs(z-1008)<1.9&&Math.abs(x-tram.position.x)<9.9,
- update(dt,x,z){
+ update(dt,x,z,ws,overview=false){
+  parks.update(dt,x,z,ws,overview);
   g.visible=x>200||z>250;
+  for(const o of buildings)o.visible=overview||z>=495||x<1280||Math.hypot(o.position.x-x,o.position.z-z)<510;
   if(!g.visible)return;
   time+=dt;
   const next=1400+320*Math.sin(time*.07);

@@ -15,13 +15,14 @@ export function createCoast(T,sharedModels) {
  const sand=new T.MeshStandardMaterial({map:tex('#aaa994'),roughness:1}),concrete=new T.MeshStandardMaterial({map:tex('#a8aba7',true),roughness:.93}),dark=mat(0x465b62),wood=mat(0x967454,.79),white=0xe6e1d3;
  // Layered, non-periodic surf: coarse swells, fine ripples, Fresnel sky
  // and gently broken foam. Arbitrary aesthetic values only.
- const waterUniforms={deep:{value:new T.Color(0x0b4967)},shallow:{value:new T.Color(0x55aaa1)},skyTint:{value:new T.Color(0x9dbfd6)},sunTint:{value:new T.Color(0xffedce)},night:{value:0},time:{value:0}};
+ const waterUniforms={horizon:{value:2200},hazeColor:{value:new T.Color()},deep:{value:new T.Color(0x0b4967)},shallow:{value:new T.Color(0x55aaa1)},skyTint:{value:new T.Color(0x9dbfd6)},sunTint:{value:new T.Color(0xffedce)},night:{value:0},time:{value:0}};
  const water=new T.Mesh(new T.PlaneGeometry(6200,6200,1,1),new T.ShaderMaterial({
   uniforms:waterUniforms,
   vertexShader:'varying vec3 wp;void main(){wp=(modelMatrix*vec4(position,1.0)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.0);}',
   fragmentShader:`
    varying vec3 wp;
-   uniform vec3 deep,shallow,skyTint,sunTint;
+   uniform vec3 deep,shallow,skyTint,sunTint,hazeColor;
+   uniform float horizon;
    uniform float night,time;
    float hash(vec2 q){q=fract(q*vec2(123.34,456.21));q+=dot(q,q+45.32);return fract(q.x*q.y);}
    float noise(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
@@ -70,11 +71,16 @@ export function createCoast(T,sharedModels) {
     col=mix(col,foamColor,clamp(foam+whitecaps,0.,.72));
     float haze=smoothstep(550.,2100.,dist);
     col=mix(col,skyTint,haze*.55);
+    if(horizon<1300.)col=mix(col,hazeColor,smoothstep(horizon*.52,horizon*.98,length(cameraPosition-wp)));
     gl_FragColor=vec4(col,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
    }`
  }));water.rotation.x=-Math.PI/2;water.position.set(480,-.5,0);group.add(water);
+ water.onBeforeRender=(_,scene,camera)=>{
+  waterUniforms.horizon.value=camera.position.x>1280&&camera.position.z<595?camera.far:2200;
+  if(scene.fog)waterUniforms.hazeColor.value.copy(scene.fog.color)
+ };
  // A city-side working marina and a separate fictional naval-history exhibition pier.
  flat(-40,0,240,900,sand,-.17);flat(22,0,115,600,concrete,.035);
  flat(1025,0,260,1000,sand,-.17);flat(955,-25,125,770,concrete,.035);
