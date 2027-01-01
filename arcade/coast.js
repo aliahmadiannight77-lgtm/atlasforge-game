@@ -31,7 +31,9 @@ export function createCoast(T,sharedModels) {
     return .56*sin(dot(p,vec2(.062,.031))+n+time*.32)+.27*sin(dot(p,vec2(-.037,.092))-n*.73+time*.45)+.17*sin(dot(p,vec2(.105,-.022))+n*.6-time*.25);
    }
    void main(){
-    vec2 p=wp.xz;float dist=length(cameraPosition-wp);
+    vec2 p=wp.xz;
+    if(p.x> -1066. && p.x<174. && p.y> -880. && p.y<630.)discard;
+    float dist=length(cameraPosition-wp);
     float n=noise(p*.053+vec2(time*.028,-time*.017));
     float broad=noise(p*.011+vec2(n*1.4,-n*1.1));
     float rip=sin(dot(p,vec2(.36,.53))+n*7.4+time*.9);

@@ -33,10 +33,10 @@ export function woodland(T,tiles){
    for(let k=0;k<trunks.count;k++){
     trunks.getMatrixAt(k,matrix);
     const e=matrix.elements,x=e[12],y=e[13]-2.3*e[5],z=e[14];
-    ao.setMatrixAt(k,matrix.makeScale(7,1,7).setPosition(x,y>.01?y+.26:-.355,z));
+    ao.setMatrixAt(k,matrix.makeScale(7,1,7).setPosition(x,y>.01?y+.26:-.035,z));
     for(let n=0;n<5;n++){
      const a=k+n*2.4;
-     tufts.setMatrixAt(k*5+n,matrix.makeRotationZ(.28*Math.sin(a)).setPosition(x+Math.cos(a),y+.03,z+Math.sin(a)))
+     tufts.setMatrixAt(k*5+n,matrix.makeRotationZ(.28*Math.sin(a)).setPosition(x+Math.cos(a),y+.23,z+Math.sin(a)))
     }
    }
    group.add(ao,tufts);near.push(ao,tufts)

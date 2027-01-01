@@ -144,7 +144,7 @@ export function createLandscape(T,models,modelObject){
  const meadow=document.createElement('canvas');meadow.width=meadow.height=512;const mc=meadow.getContext('2d');mc.fillStyle='#859378';mc.fillRect(0,0,512,512);
  for(let i=0;i<1900;i++){const x=rng()*512,z=rng()*512,rad=3+rng()*32,g=mc.createRadialGradient(x,z,0,x,z,rad);g.addColorStop(0,i%2?'rgba(72,96,64,.14)':'rgba(160,157,114,.14)');g.addColorStop(1,'rgba(95,110,75,0)');mc.fillStyle=g;mc.fillRect(x-rad,z-rad,2*rad,2*rad)}
  const meadowMap=new T.CanvasTexture(meadow);meadowMap.colorSpace=T.SRGBColorSpace;meadowMap.wrapS=meadowMap.wrapT=T.RepeatWrapping;meadowMap.repeat.set(7,8);
- slab(outdoors,-446,-125,1240,1510,new T.MeshStandardMaterial({map:meadowMap,roughness:1}),-.37);
+ slab(outdoors,-446,-125,1240,1510,new T.MeshStandardMaterial({map:meadowMap,roughness:1}),-.045);
  // Scenic connecting roads, generous curving verges and painted dividing lines.
  const roadPaths=[
   [[0,98],[7,145],[28,228],[45,302],[48,360],[48,380],[73,380]],
