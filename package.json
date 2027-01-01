@@ -1,0 +1,15 @@
+{
+  "name": "atlasforge-game",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tools/test-core.mjs && python tools/verify_assets.py",
+    "typecheck": "tsc --noEmit --strict --target ES2020 arcade/core.ts",
+    "build:core": "tsc --strict --target ES2020 --module ES2020 --outDir arcade/generated arcade/core.ts",
+    "deploy": "npx --yes cf@1.4.0 deploy ./arcade"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.0"
+  },
+  "version": "1.0.0"
+}

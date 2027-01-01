@@ -1,0 +1,22 @@
+[
+  {
+    "numericId": 1007,
+    "name": "Kheibar 08",
+    "file": "models/kheibar/kheibar-art-v020.glb",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Kheibar 08 by AtlasForge 3D. Credit the artist, link to CC BY 4.0 and indicate changes.",
+    "sha256": "6c3c8ad6ad23a1d566de37c9ca119d3b5d1849a2d0560bbee14d6a298f59eeb8",
+    "local": "exhibit-assets/1007.glb"
+  },
+  {
+    "numericId": 1073,
+    "name": "Fateh-110",
+    "file": "models/fateh110/fateh110-art-v020.glb",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Artwork by AtlasForge 3D. Credit AtlasForge 3D, link to CC BY 4.0 and indicate changes. No official affiliation or endorsement.",
+    "sha256": "fcd6f9fc2170ad07f37b54c20ca1eacebe002c1fabaaabda116db0ef2db63759",
+    "local": "exhibit-assets/1073.glb"
+  }
+]

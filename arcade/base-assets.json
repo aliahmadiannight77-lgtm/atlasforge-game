@@ -1,0 +1,82 @@
+[
+  {
+    "numericId": 1006,
+    "name": "Bastion 08",
+    "file": "models/bastion/Bastion-08.glb",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Bastion 08 by AtlasForge 3D. Credit the artist, link to CC BY 4.0 and indicate changes.",
+    "sha256": "eb4576cf02a71223245a034c140cc3d0c2c0a5a07109b8471648c69763df42da",
+    "local": "base-assets/1006.glb"
+  },
+  {
+    "numericId": 1008,
+    "name": "Vector 09",
+    "file": "models/vector/Vector-09.glb",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Vector 09 by AtlasForge 3D. Credit the artist, link to CC BY 4.0 and indicate changes.",
+    "sha256": "7df632cd812a3dddb94823a8aafa1f092e4d8b4f13b67bb13108dd0afee4e338",
+    "local": "base-assets/1008.glb"
+  },
+  {
+    "numericId": 1015,
+    "name": "Atlas 09",
+    "file": "models/atlas/Atlas-09.glb",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Atlas 09 by AtlasForge 3D. Credit the artist, link to CC BY 4.0 and indicate changes.",
+    "sha256": "31b16cf8c4168c83ccc17cd08fa92003006c5b9e6d3171b0ad78573e79ecb050",
+    "local": "base-assets/1015.glb"
+  },
+  {
+    "numericId": 1028,
+    "name": "F-14 Tomcat",
+    "file": "models/f14/f14.glb",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Artwork by AtlasForge 3D. Credit AtlasForge 3D, link to CC BY 4.0 and indicate changes. No official affiliation or endorsement.",
+    "sha256": "a4335ee869b2b757e31ec1415477e5775215b8e3be99f45891cbce41011d0b6d",
+    "local": "base-assets/1028.glb"
+  },
+  {
+    "numericId": 1032,
+    "name": "F-22 Raptor",
+    "file": "models/f22/f22.glb",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Artwork by AtlasForge 3D. Credit AtlasForge 3D, link to CC BY 4.0 and indicate changes. No official affiliation or endorsement.",
+    "sha256": "6f2a6f4cae747b2200383bb408094df3c22a2ab34c2575bec84c43ddb655f709",
+    "local": "base-assets/1032.glb"
+  },
+  {
+    "numericId": 1115,
+    "name": "Atlas Service Administration",
+    "file": "models/atlas-service-administration/Atlas-Service-Administration.glb",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Atlas Service Administration by AtlasForge 3D. Credit the artist, link to CC BY 4.0 and indicate changes.",
+    "sha256": "775ab106845076b035b20b75a967a290c03a6539714fea81f30d90293b0e8408",
+    "local": "base-assets/1115.glb"
+  },
+  {
+    "numericId": 1117,
+    "name": "Ridge Maintenance Hall",
+    "file": "models/ridge-maintenance-hall/Ridge-Maintenance-Hall.glb",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Ridge Maintenance Hall by AtlasForge 3D. Credit the artist, link to CC BY 4.0 and indicate changes.",
+    "sha256": "497105491ae9f13437d87759979de2c1d8b97cb5d896d6761dc77aaf42117a8d",
+    "local": "base-assets/1117.glb"
+  },
+  {
+    "numericId": 1118,
+    "name": "Canyon Supply Warehouse",
+    "file": "models/canyon-supply-warehouse/Canyon-Supply-Warehouse.glb",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Canyon Supply Warehouse by AtlasForge 3D. Credit the artist, link to CC BY 4.0 and indicate changes.",
+    "sha256": "029c67beeeb2bcaf3d01a12bfd84707d4582d71d1a0ad47ef8be9e685406bf2d",
+    "local": "base-assets/1118.glb"
+  }
+]

@@ -1,0 +1,68 @@
+[
+  {
+    "numericId": 1001,
+    "id": "f35-visual",
+    "name": "Kestrel 07",
+    "file": "models/f35-visual/Kestrel-R3.glb",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "AtlasForge 3D · Modified from F-35-inspired exterior. CC BY 4.0. Credit the artist and indicate changes.",
+    "sha256": "6feac595f840a8cbb40d49c41c24acd6eb5f3ed5d36475b384d221d636167e09",
+    "local": "scenery/1001.glb"
+  },
+  {
+    "numericId": 1002,
+    "id": "atlas-ocean-gallery",
+    "name": "USS Abraham Lincoln",
+    "file": "models/atlas-ocean-gallery/Lincoln-0.7.0.glb",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Artwork by AtlasForge 3D. Credit AtlasForge 3D, link to CC BY 4.0 and indicate changes. No official affiliation or endorsement.",
+    "sha256": "513899287351bd1fd9aee2895b9a854b99b649a3f07263ac79549756497640d3",
+    "local": "scenery/1002.glb"
+  },
+  {
+    "numericId": 1223,
+    "id": "arleigh-burke",
+    "name": "USS Arleigh Burke",
+    "file": "models/arleigh-burke/arleigh-burke-0.2.0.glb",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Artwork by AtlasForge 3D. Credit AtlasForge 3D, link to CC BY 4.0 and indicate changes. No official affiliation or endorsement.",
+    "sha256": "c5aa3db0e139f8a8e2fcadc9e7b37038f1acda1aa98045d95bb1390ecd2acf30",
+    "local": "scenery/1223.glb"
+  },
+  {
+    "numericId": 1224,
+    "id": "zumwalt",
+    "name": "USS Zumwalt",
+    "file": "models/zumwalt/zumwalt-visual-0.2.1.glb",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Artwork by AtlasForge 3D. Credit AtlasForge 3D, link to CC BY 4.0 and indicate changes. No official affiliation or endorsement. Cosmetic texture and decorative exterior edits by AtlasForge 3D.",
+    "sha256": "8c73dd8ea4e9f7887d1af3e09ba1a8e6cdc7bc9ca55a2213d46900f6ca4fecd9",
+    "local": "scenery/1224.glb"
+  },
+  {
+    "numericId": 1229,
+    "id": "nanchang",
+    "name": "Nanchang · Type 055",
+    "file": "models/nanchang/nanchang-0.2.0.glb",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Artwork by AtlasForge 3D. Credit AtlasForge 3D, link to CC BY 4.0 and indicate changes. No official affiliation or endorsement.",
+    "sha256": "474a1513c2150b2fa0b35e42bf438dff6a182fd1668204c1fec92ae7b8d63fd0",
+    "local": "scenery/1229.glb"
+  },
+  {
+    "numericId": 1232,
+    "id": "jamaran",
+    "name": "Jamaran · جماران",
+    "file": "models/jamaran/jamaran-0.2.0.glb",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Artwork by AtlasForge 3D. Credit AtlasForge 3D, link to CC BY 4.0 and indicate changes. No official affiliation or endorsement.",
+    "sha256": "18262ebfc530a455d4ca3674d61812665cbcbb08b620a1f7367ea387122d87a7",
+    "local": "scenery/1232.glb"
+  }
+]

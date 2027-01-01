@@ -1,0 +1,13 @@
+.gradle/
+**/build/
+**/.gradle/
+node_modules/
+.prism-private/
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.apk
+*.exe
+prism-*.jpg
+game-release/
