@@ -1,3 +1,4 @@
+import {deck,rail} from './causeway.js';
 import {destinations} from './festival.js';
 import {parks} from './energy.js';
 import {eastSurface} from './east.js';
@@ -31,6 +32,9 @@ export function createExplorer(T,camera,onZone){
  }
  const left=makeArm(-1),right=makeArm(1);
  const places={
+  freight:{label:'اسکلهٔ تجاری بندر شهر',p:[259,.48,-32],yaw:Math.PI/2},
+  hydro:{label:'نیروگاه تلمبه‌ذخیره‌ای اکو',p:[-360,.08,36],yaw:0},
+  crossing:{label:'پل فرودگاه شهری',p:[-920,.08,590],yaw:Math.atan2(760,580)},
   ...Object.fromEntries(Object.entries(destinations).map(([id,d])=>[id,{label:d.label,p:[d.x,.08,d.z],yaw:d.yaw??Math.PI}])),
   ...Object.fromEntries(parks.map(([id,label,name,z])=>[id,{label:label+' · '+name,p:[1540,.1,z+119],yaw:Math.PI}])),
   park:{label:'پارک ساحلی',p:[1052,.08,546],yaw:Math.PI/2},
@@ -57,7 +61,7 @@ export function createExplorer(T,camera,onZone){
  let rideOrbitYaw=0,rideOrbitElevation=0,rideZoom=1,rideTopDown=false;
  let vx=0,vz=0,cityCollide=createCollisionIndex(),landCollide=createCollisionIndex(),galleryCollide=null,unbindControls=null;
  const eye=new T.Vector3(),look=new T.Vector3(),fwd=new T.Vector3();
- const publicLand=(X,Z)=>X>=-1050&&X<=176&&Z>=-735&&Z<=715;
+ const publicLand=(X,Z)=>X>=-1050&&X<=176&&Z>=-735&&Z<=630;
  function setTerrain(fn){terrain=typeof fn==='function'?fn:null}
  function setBlockers(b){cityCollide=createCollisionIndex(b||[]);if(enabled&&!isFree(x,z)){relocate();updateCamera()}}
  function setLandscape(api={}){
@@ -76,6 +80,7 @@ export function createExplorer(T,camera,onZone){
  function isTunnel(X,Z){return landscape.isTunnel?.(X,Z)??(Math.abs(Z-355)<=7.6&&X>=-655&&X<=-203)}
  function surface(X,Z){
   if(zone==='gallery')return -120+.025;
+  const seaDeck=deck(X,Z);if(seaDeck!==null)return seaDeck;
   const east=eastSurface(X,Z);if(east!==null)return east;
   const bridgeY=bridge(X,Z);if(bridgeY!==null)return bridgeY;
   const c=coastSurface?.(X,Z);if(finite(c))return publicLand(X,Z)?Math.max(c,terrain?.(X,Z)??0):c;
@@ -96,6 +101,7 @@ export function createExplorer(T,camera,onZone){
    if(X<-529+PLAYER_RADIUS||X>-331-PLAYER_RADIUS||Z<264+PLAYER_RADIUS||Z>447-PLAYER_RADIUS)return false;
    return !(galleryCollide||galleryFallback)(X,Z,h)
   }
+  if(rail(X,Z))return false;
   if(rideApi?.occupied?.(X,Z)||rideApi?.blocked?.(X,Z))return false;
   const onBridge=bridge(X,Z)!==null, onCoast=finite(coastSurface?.(X,Z));
   if(landscape.walkable?.(X,Z,zone)===false&&!onCoast)return false;
@@ -122,7 +128,7 @@ export function createExplorer(T,camera,onZone){
   }
   const amount=globalThis.document?.documentElement?.dataset?.prismMotion==='reduced'?0:walkBlend;
   const bob=Math.sin(phase*2)*.021*amount,sway=Math.sin(phase)*.014*amount;
-  eye.set(x+Math.cos(yaw)*sway,eyeGround+PLAYER_EYE_HEIGHT+bob,z-Math.sin(yaw)*sway);
+  eye.set(x+Math.cos(yaw)*sway,eyeGround+PLAYER_EYE_HEIGHT+bob+jumpHeight,z-Math.sin(yaw)*sway);
   camera.position.copy(eye);
   fwd.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));
   camera.lookAt(look.copy(eye).add(fwd));
@@ -137,7 +143,8 @@ export function createExplorer(T,camera,onZone){
    if(isFree(X,Z)){x=X;z=Z;ground=eyeGround=surface(X,Z);return true}
   }}return false
  }
- function stop(){vx=vz=0;walkBlend=0;phase=0}
+ let jumpHeight=0,jumpSpeed=0,spaceHeld=false;
+ function stop(){jumpHeight=jumpSpeed=0;vx=vz=0;walkBlend=0;phase=0}
  function goto(name){
   if(!places[name])return false;if(riding)leaveRide(true);zone=name;const a=places[name];[x,ground,z]=a.p;
   stop();yaw=targetYaw=a.yaw;pitch=targetPitch=0;
@@ -167,6 +174,9 @@ export function createExplorer(T,camera,onZone){
   dt=Math.min(dt,.09);
   const lookDelta=unitYaw(targetYaw-yaw),tilt=targetPitch-pitch,lookMoving=Math.abs(lookDelta)+Math.abs(tilt)>.0001;
   const response=1-Math.exp(-23*dt);yaw=unitYaw(yaw+lookDelta*response);pitch+=tilt*response;
+  const press=keys.has("space");
+  if(press&&!spaceHeld&&!riding&&jumpHeight===0)jumpSpeed=6.4;
+  spaceHeld=press;
   const forward=Number(keys.has('w')||keys.has('arrowup'))-Number(keys.has('s')||keys.has('arrowdown'));
   const side=Number(keys.has('d')||keys.has('arrowright'))-Number(keys.has('a')||keys.has('arrowleft'));
   if(riding){
@@ -188,13 +198,18 @@ export function createExplorer(T,camera,onZone){
    if(canStep(nx,z)){x=nx;ground=surface(x,z)}
    if(canStep(x,nz)){z=nz;ground=surface(x,z)}
   }
+  const oldJump=jumpHeight;
+  if(jumpSpeed||jumpHeight){
+   jumpHeight=Math.max(0,jumpHeight+jumpSpeed*dt-9*dt*dt);
+   jumpSpeed=jumpHeight?jumpSpeed-18*dt:0;
+  }
   const distance=Math.hypot(x-ox,z-oz),blendBefore=walkBlend,eyeBefore=eyeGround;
   if(distance)phase+=distance*2.55;
   walkBlend=lerp(walkBlend,Math.min(1,distance/dt/WALK_SPEED),1-Math.exp(-10*dt));
   if(walkBlend<.002)walkBlend=0;
   eyeGround=lerp(eyeGround,ground,1-Math.exp(-19*dt));
   if(Math.abs(eyeGround-ground)<.001)eyeGround=ground;
-  const changed=lookMoving||distance>0||Math.abs(blendBefore-walkBlend)>.001||Math.abs(eyeBefore-eyeGround)>.0005;
+  const changed=oldJump!==jumpHeight||lookMoving||distance>0||Math.abs(blendBefore-walkBlend)>.001||Math.abs(eyeBefore-eyeGround)>.0005;
   if(changed)updateCamera();
   return changed
  }
@@ -236,6 +251,7 @@ export function createExplorer(T,camera,onZone){
   const action=nearbyAction();if(!action)return false;
   if(action.type==='ride-exit')return leaveRide();
   if(action.type==='ride-board'){
+   if(jumpHeight)return false;
    const pose=rideApi?.board?.(action.id);if(!pose||![pose.x,pose.z,pose.y].every(finite))return false;
    rideReturn={x,z,y:ground,yaw,pitch};riding=action.id;rideHeading=pose.yaw;ridePose=pose;resetRideView();applyPose(pose);arms.visible=false;return true
   }
@@ -279,6 +295,6 @@ export function createExplorer(T,camera,onZone){
   unbindControls=()=>{release();canvas.removeEventListener('wheel',wheel);canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);canvas.removeEventListener('pointerup',up);canvas.removeEventListener('pointercancel',up);canvas.removeEventListener('lostpointercapture',up);doc.removeEventListener('pointerlockchange',signal);doc.removeEventListener('pointerlockerror',signal);doc.removeEventListener('keydown',keyDown,true);doc.removeEventListener('prism:look-toggle',toggle);doc.removeEventListener('prism:look-release',release);doc.removeEventListener('prism:explore-interact',action);doc.removeEventListener('prism:ride-toggle',rideToggle);doc.removeEventListener('prism:ride-reset-view',rideReset);doc.removeEventListener('prism:ride-view',rideView);doc.removeEventListener('prism:ride-zoom',touchZoom);doc.removeEventListener('prism:ride-top-view',rideTop);win.removeEventListener('blur',release)};
   return unbindControls
  }
- const status=()=>({enabled,zone,position:[x,ground,z],yaw,pitch,nearbyAction:nearbyAction(),riding,ride:riding?{...ridePose,first,viewCamera:camera.position.toArray(),orbitYaw:rideOrbitYaw,orbitElevation:rideOrbitElevation,zoom:rideZoom,topDown:rideTopDown}:null,savePosition:riding&&rideReturn?[rideReturn.x,rideReturn.y,rideReturn.z]:null,saveYaw:riding&&rideReturn?rideReturn.yaw:null,savePitch:riding&&rideReturn?rideReturn.pitch:null});
+ const status=()=>({enabled,zone,jumpHeight,position:[x,ground+jumpHeight,z],yaw,pitch,nearbyAction:nearbyAction(),riding,ride:riding?{...ridePose,first,viewCamera:camera.position.toArray(),orbitYaw:rideOrbitYaw,orbitElevation:rideOrbitElevation,zoom:rideZoom,topDown:rideTopDown}:null,savePosition:riding&&rideReturn?[rideReturn.x,rideReturn.y,rideReturn.z]:jumpHeight?[x,ground,z]:null,saveYaw:riding&&rideReturn?rideReturn.yaw:null,savePitch:riding&&rideReturn?rideReturn.pitch:null});
  return {places,setTerrain,setBlockers,setLandscape,setCoast,enable,disable,goto,restore,step,turn,interact,bindControls,status,resetRideView,toggleRideTop,zoomRide};
 }

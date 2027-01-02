@@ -1,3 +1,5 @@
+import {foothills} from './foothills.js';
+import {buildCrossing,station} from './causeway.js';
 import {woodland} from './woodland.js';
 import {createEast} from "./east.js";
 import {createLift} from './bay.js';
@@ -149,7 +151,7 @@ export function createLandscape(T,models,modelObject){
  const roadPaths=[
   [[0,98],[7,145],[28,228],[45,302],[48,360],[48,380],[73,380]],
   [[48,380],[-5,374],[-77,357],[-130,355],[-203,355]],
-  [[-652,355],[-720,355],[-790,355],[-807,400],[-790,510]],
+  [[-652,355],[-720,355],[-883,355],[-948,373],[-966,446],[-966,536],[-920,590]],
   [[-110,-47],[-124,-59],[-140,-111],[-130,-150],[-190,-223]],
   [[1100,380],[1130,380],[1145,345],[1145,300]],
   [[-157,355],[-157,339],[-155,323]]
@@ -174,6 +176,7 @@ export function createLandscape(T,models,modelObject){
   const sampled=c.getPoints(segments);for(let i=1;i<sampled.length;i++)roadSegments.push([sampled[i-1].x,sampled[i-1].z,sampled[i].x,sampled[i].z,width/2+6])
  }
  [20,14,16,14,20,7].forEach((w,i)=>scenicRoad(roadPaths[i],w));
+ scenicRoad([[-130,-150],[-164,-85],[-222,10],[-270,36]],9);
  flushBatches();
  // The road routes and height metadata are provided to the art-only pedestrian explorer.
  const mountainSurfaces=[];
@@ -191,10 +194,10 @@ export function createLandscape(T,models,modelObject){
    const crag=fbm(x*.045,z*.045)*.10+fbm(x*.15,z*.15)*.038;
    let h=Math.max(0,Math.pow(edge,.82)*peak*(peaks+crag));
    // Carve the visual road entrance at the low foothills, leaving the mountain roof intact.
-   const wx=x+cx,wz=z+cz;if(Math.abs(wz-355)<14 && (wx<-655||wx>-203))h*=Math.min(1,Math.max(0,(Math.abs(wz-355)-10)/4));
+   const wx=x+cx,wz=z+cz;if(Math.abs(wz-355)<45 && (wx<-655||wx>-203))h*=Math.min(1,Math.max(0,(Math.abs(wz-355)-17)/28));
    p.setY(i,Math.max(.02,h));
    const r=Math.min(1,h/peak),strata=fbm(x*.10,z*.10)*.15,blend=(e0,e1,t)=>Math.max(0,Math.min(1,(t-e0)/(e1-e0)));
-   const c=soil.clone().lerp(grass,blend(.015,.17,r)).lerp(rock,blend(.27,.58,r+strata)).lerp(snow,blend(.70,.93,r+strata*.8));if(h>peak*.035)c.multiplyScalar(.91+noise(x*.13,z*.13)*.15);colors.push(c.r,c.g,c.b)
+   const c=soil.clone().lerp(grass,blend(.015,.17,r)).lerp(rock,blend(.27,.58,r+strata)).lerp(snow,blend(.70,.93,r+strata*.8));if(h>peak*.035)c.multiplyScalar(.86+noise(x*.13,z*.13)*.17+.12*ridge);colors.push(c.r,c.g,c.b)
   }
   const clean=[];for(let i=0;i<geom.index.count;i+=3){const a=geom.index.getX(i),b=geom.index.getX(i+1),c=geom.index.getX(i+2);const x=(p.getX(a)+p.getX(b)+p.getX(c))/3+cx,z=(p.getZ(a)+p.getZ(b)+p.getZ(c))/3+cz,h=(p.getY(a)+p.getY(b)+p.getY(c))/3;if(Math.max(p.getY(a),p.getY(b),p.getY(c))<.28)continue;/* keep the upper terrain while the low road cavity is open */if(Math.abs(z-355)<11.2&&x>-661&&x<-197&&h<16.5)continue;clean.push(a,b,c)}
   geom.setIndex(clean);geom.setAttribute('color',new T.Float32BufferAttribute(colors,3));geom.computeVertexNormals();
@@ -240,6 +243,8 @@ export function createLandscape(T,models,modelObject){
   if(x>-760&&x<-128&&z>-700&&z<-160)return null;
   if(x>-690&&x<-176&&Math.abs(z-355)<26)return null;
   if(Math.abs(x+155)<16&&Math.abs(z-323)<20)return null;
+  const [u,v]=station(x,z);if(u>=0&&u<140&&Math.abs(v)<16)return null;
+  if(x>-460&&x<-260&&z>15&&z<194)return null;
   if(!roadClear(x,z))return null;
   const woodland=.65+.22*Math.sin(x*.017+Math.sin(z*.014)*2)+.10*Math.cos(z*.024-x*.008);
   if(rng()>woodland)return null;
@@ -381,6 +386,8 @@ export function createLandscape(T,models,modelObject){
 
  function status(){return {trees:count,mountains:4,bridge:true,tunnel:true,buildings,sculptures:0,shrubs:shrubCount,woodlandTiles:woodlandTileGroups.size,woodlandBatches:woodlandBatchCount,exhibitsReady,exhibitsFailed,views:views.length,walking:!!walk}}
  const updateNature=woodland(T,woodlandTileGroups);
+ foothills({T,outdoors,mat,slab,beam,panel,batchBox,walkColliders,streetLampMaterial});
+ buildCrossing({T,outdoors,mat,road,batchBox,streetLampMaterial});
  const east=createEast(T,{outdoors,box,slab,batchBox,mat,glow,panel,roadLamp,walkColliders,meadowMap,road,modelObject});flushBatches();
  return {updateNature,east,lift,animateLift,outdoors,cavern,views,aim,status,beginWalk,turn,walkStep,stopWalk,load:loadExhibits,setNight,groundHeight,surfaceHeight:groundHeight,roadPaths,isTunnel,bridgeHeight,walkColliders,galleryColliders,walkable,galleryPortal,galleryEntrance:galleryPortal};
 }

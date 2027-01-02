@@ -103,7 +103,7 @@ export function createExploreUI(config={}){
  settingsBtn.setAttribute('aria-haspopup','dialog');settingsBtn.id='prismExploreSettingsBtn';
  mapBtn.id='prismExploreMapBtn';mapBtn.setAttribute('aria-pressed','true');mapBtn.setAttribute('aria-label','نمایش یا پنهان کردن نقشه');
  savedLabel.setAttribute('aria-live','polite');
- const moveHint=node('small','WASD / فلش‌ها · کلیک روی صحنه، نگاه آزاد · Esc خروج','xui-hint');
+ const moveHint=node('small','WASD / فلش‌ها · Space پرش · کلیک روی صحنه، نگاه آزاد · Esc خروج','xui-hint');
  const actionBtn=createButton('ورود','xui-action');actionBtn.hidden=true;actionBtn.setAttribute('aria-label','تعامل با ورودی بازدید عمومی');
  const ridePanel=node('div',undefined,'xui-ride'),rideTitle=node('b','گردش نمایشی'),rideStatus=node('small','حرکت خاموش'),rideTip=node('small','برای بازگشت، مدل را داخل حلقه رنگی قرار دهید.'),rideToggle=createButton('فعال کردن حرکت · M');ridePanel.hidden=true;rideToggle.id='prismRideToggle';rideToggle.setAttribute('aria-pressed','false');const rideViews=node('div',undefined,'xui-view-tools'),rideReset=createButton('پشت مدل · R'),rideTop=createButton('نمای بالا · T');rideTop.setAttribute('aria-pressed','false');const viewBtn=createButton('نمای اول شخص · V');
  viewBtn.onclick=()=>{viewBtn.blur();document.dispatchEvent(new CustomEvent('prism:ride-view'))};
@@ -199,7 +199,7 @@ export function createExploreUI(config={}){
   if(!erase(storage,SAVE_KEY)){storageWarning=true;displaySaveState();confirmBox.hidden=true;return false}
   saved=null;visited.clear();dirty=true;resetAnchor=lastStatus?{...lastStatus,position:[...lastStatus.position]}:null;lastSaveTime=Date.now();storageWarning=false;confirmBox.hidden=true;syncControls();displaySaveState();config.onReset?.();return true
  }
- function updateLookState(event){const locked=!!event.detail?.locked;lookBtn.hidden=event.detail?.supported===false;lookBtn.setAttribute('aria-pressed',String(locked));lookBtn.textContent=locked?'خروج نگاه':'نگاه آزاد';moveHint.textContent=locked?'WASD / فلش‌ها · ماوس · Esc برای آزاد کردن نشانگر':'WASD / فلش‌ها · کلیک روی صحنه، نگاه آزاد · Esc خروج'}
+ function updateLookState(event){const locked=!!event.detail?.locked;lookBtn.hidden=event.detail?.supported===false;lookBtn.setAttribute('aria-pressed',String(locked));lookBtn.textContent=locked?'خروج نگاه':'نگاه آزاد';moveHint.textContent=locked?'WASD / فلش‌ها · ماوس · Esc برای آزاد کردن نشانگر':'WASD / فلش‌ها · Space پرش · کلیک روی صحنه، نگاه آزاد · Esc خروج'}
  document.addEventListener('prism:look-state',updateLookState);
  lookBtn.onclick=()=>document.dispatchEvent(new CustomEvent('prism:look-toggle'));
  actionBtn.onclick=()=>{actionBtn.blur();document.dispatchEvent(new CustomEvent('prism:explore-interact'))};
@@ -229,7 +229,7 @@ export function createExploreUI(config={}){
   const path=(pts,fill,stroke,width=1)=>{sc.beginPath();pts.forEach(([x,z],i)=>{const [a,b]=p(x,z);i?sc.lineTo(a,b):sc.moveTo(a,b)});if(fill){sc.closePath();sc.fillStyle=fill;sc.fill()}if(stroke){sc.strokeStyle=stroke;sc.lineWidth=width;sc.stroke()}};
   const sea=sc.createLinearGradient(0,0,W,H);sea.addColorStop(0,'#25596d');sea.addColorStop(1,'#163d55');sc.fillStyle=sea;sc.fillRect(0,0,W,H);
   // Sketch-land, shoreline and generalized natural features (not building plans).
-  path([[-1050,-735],[175,-735],[175,-170],[198,-90],[177,170],[174,395],[176,715],[-1050,715]],'#617f64','#b3bea480');
+  path([[-1050,-735],[175,-735],[175,-170],[198,-90],[177,170],[174,395],[176,630],[-1050,630]],'#617f64','#b3bea480');
   path([[1010,-510],[1190,-490],[1190,495],[1800,495],[1800,1120],[1000,1120],[997,440],[1002,-235],[997,-400]],'#84917b','#b5c6b070');
   path([[-1050,-735],[-760,-735],[-720,-570],[-855,-380],[-1048,-420]],'#536f55');
   path([[-1048,-240],[-840,-280],[-690,-65],[-765,52],[-1010,0]],'#4d7a58');
@@ -245,7 +245,8 @@ export function createExploreUI(config={}){
   route([[1100,380],[1130,380],[1130,1030],[1670,1030],[1670,590],[1130,590]]);route([[1400,590],[1400,1030]]);route([[1040,818],[1760,818]]);
   route([[-30,84],[30,200],[48,380],[73,380],[174,380],[1012,380],[1100,380]]);
   route([[-109,-47],[-140,-112],[-130,-150],[-190,-223]]);
-  route([[48,380],[-62,361],[-151,355],[-208,355],[-650,355],[-790,355],[-790,510]]);
+  route([[-130,-150],[-164,-85],[-222,10],[-270,36],[-360,36]]);
+  route([[48,380],[-62,361],[-151,355],[-208,355],[-650,355],[-930,355],[-965,540],[-920,590],[-160,1170]]);
   // Broad squares represent city and waterfront; no real sites or tactical detail.
   path([[-115,-122],[108,-122],[108,120],[-115,120]],'#b3b3a6','#e2dcbb80',.65);
   for(const q of [-70,0,70]){path([[q,-115],[q,115]],null,'#67767b',.7);path([[-106,q],[102,q]],null,'#67767b',.7)}
@@ -304,7 +305,7 @@ export function createExploreUI(config={}){
   if(actual.nearbyAction)actionBtn.setAttribute('aria-label',actual.nearbyAction.label);
   actionBtn.hidden=!actual.nearbyAction;actionBtn.disabled=actual.nearbyAction?.disabled===true;if(actual.nearbyAction?.label)actionBtn.textContent=actual.nearbyAction.label+' · E';
   const ride=actual.ride;hud.dataset.riding=String(!!ride);ridePanel.hidden=!ride;if(ride){viewBtn.hidden=!ride.vehicle;viewBtn.textContent=ride.first?'تعقیب · V':'اول شخص · V';
- rideTitle.textContent=ride.vehicle?ride.label+' · '+numberFa(ride.speed)+' واحد/ث':ride.label;rideStatus.textContent=ride.canExit?'✓ آماده پیاده شدن':ride.motion?'● حرکت فعال':'○ حرکت متوقف';rideTip.textContent=ride.attraction?'M مکث یا ادامه · E پیاده شدن':ride.vehicle?(ride.warning||(ride.air?'M پرواز یا فرود روی زمین باز':'V دوربین · R بازنشانی')):ride.parked?'داخل نشان بازگشت هستید.':('حلقه زرد را پیدا کنید و به داخل آن برگردید.');rideToggle.textContent=ride.motion?'توقف حرکت · M':'فعال کردن حرکت · M';rideToggle.setAttribute('aria-pressed',String(!!ride.motion));rideTop.setAttribute('aria-pressed',String(!!ride.topDown));moveHint.textContent='W/S حرکت · A/D چرخش · M توقف · ماوس چرخش دوربین · اسکرول زوم';}else moveHint.textContent='WASD / فلش‌ها · کلیک روی صحنه، نگاه آزاد · Esc خروج';
+ rideTitle.textContent=ride.vehicle?ride.label+' · '+numberFa(ride.speed)+' واحد/ث':ride.label;rideStatus.textContent=ride.canExit?'✓ آماده پیاده شدن':ride.motion?'● حرکت فعال':'○ حرکت متوقف';rideTip.textContent=ride.attraction?'M مکث یا ادامه · E پیاده شدن':ride.vehicle?(ride.warning||(ride.air?'M پرواز یا فرود روی زمین باز':'V دوربین · R بازنشانی')):ride.parked?'داخل نشان بازگشت هستید.':('حلقه زرد را پیدا کنید و به داخل آن برگردید.');rideToggle.textContent=ride.motion?'توقف حرکت · M':'فعال کردن حرکت · M';rideToggle.setAttribute('aria-pressed',String(!!ride.motion));rideTop.setAttribute('aria-pressed',String(!!ride.topDown));moveHint.textContent='W/S حرکت · A/D چرخش · M توقف · ماوس چرخش دوربین · اسکرول زوم';}else moveHint.textContent='WASD / فلش‌ها · Space پرش · کلیک روی صحنه، نگاه آزاد · Esc خروج';
   lastEnvironment={...lastEnvironment,...weatherFromContext(context)};displayConditions();
   const now=Date.now(),ambientChange=finite(lastEnvironment.hour)&&(!finite(saved?.hour)||Math.abs(lastEnvironment.hour-saved.hour)>.02)||lastEnvironment.weather!==saved?.weatherAtSave;
   if((changed||newVisit||!saved||ambientChange)&&now-lastSaveTime>=4000&&!dialog.open)save(lastSafeStatus);

@@ -64,5 +64,104 @@
     "attribution": "Artwork by AtlasForge 3D. Credit AtlasForge 3D, link to CC BY 4.0 and indicate changes. No official affiliation or endorsement.",
     "sha256": "18262ebfc530a455d4ca3674d61812665cbcbb08b620a1f7367ea387122d87a7",
     "local": "scenery/1232.glb"
+  },
+  {
+    "numericId": 1249,
+    "id": "meridian-horizon",
+    "name": "Meridian Horizon · Super Oil Tanker",
+    "file": "models/meridian-horizon/Meridian-Horizon-Tanker.glb",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Meridian Horizon · Super Oil Tanker by AtlasForge 3D. Credit AtlasForge 3D, link to CC BY 4.0 and indicate changes.",
+    "sha256": "6d3c42da6fa9e68d45477764abc203b7e653c68449b3c99f3b6c677a612ceda6",
+    "local": "scenery/1249.glb"
+  },
+  {
+    "numericId": 1250,
+    "id": "aurora-freight",
+    "name": "Aurora Freight · Mega Container Carrier",
+    "file": "models/aurora-freight/aurora-freight-container.glb",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Aurora Freight · Mega Container Carrier by AtlasForge 3D. Credit AtlasForge 3D, link to CC BY 4.0 and indicate changes.",
+    "sha256": "11c0c7708e8479d9ce1fe762e272c6ed8b33b374236ad8a0668cabfdc6068a84",
+    "local": "scenery/1250.glb"
+  },
+  {
+    "numericId": 1251,
+    "id": "aurora-gas-carrier",
+    "name": "Aurora Gas · Mega LNG Carrier",
+    "file": "models/aurora-gas-carrier/aurora-gas-carrier.glb",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Aurora Gas · Mega LNG Carrier by AtlasForge 3D. Credit AtlasForge 3D, link to CC BY 4.0 and indicate changes.",
+    "sha256": "b412e7f43947f1da8103fc3b1e6b6e12230d35996ab35de9d343a4fb1ce12ddf",
+    "local": "scenery/1251.glb"
+  },
+  {
+    "numericId": 1252,
+    "id": "meridian-bulk",
+    "name": "Meridian Bulk · Mega Bulk Carrier",
+    "file": "models/meridian-bulk/Meridian-Bulk.glb",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Meridian Bulk · Mega Bulk Carrier by AtlasForge 3D. Credit AtlasForge 3D, link to CC BY 4.0 and indicate changes.",
+    "sha256": "836d541c8b3b3d5389977f63ec750a5c3d30b6ebad667e7b76f96834610be554",
+    "local": "scenery/1252.glb"
+  },
+  {
+    "numericId": 1253,
+    "id": "aurora-ro-ro",
+    "name": "Aurora Ro-Ro · Vehicle Carrier",
+    "file": "models/aurora-ro-ro/aurora-ro-ro.glb",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Aurora Ro-Ro · Vehicle Carrier by AtlasForge 3D. Credit AtlasForge 3D, link to CC BY 4.0 and indicate changes.",
+    "sha256": "fba903136380274b9b95dd834a789ceb388bef635cde5a2a327848ff96c3e6be",
+    "local": "scenery/1253.glb"
+  },
+  {
+    "numericId": 1254,
+    "id": "solstice-voyager",
+    "name": "Solstice Voyager · Grand Cruise Ship",
+    "file": "models/solstice-voyager/solstice-voyager-0.2.0.glb",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Solstice Voyager · Grand Cruise Ship by AtlasForge 3D. Credit AtlasForge 3D, link to CC BY 4.0 and indicate changes.",
+    "sha256": "88bc702c4b2fe11b60c99ea8ea5f4891d3d2d8972bdc853d3d2ed4f9c979d2fa",
+    "local": "scenery/1254.glb"
+  },
+  {
+    "numericId": 1255,
+    "id": "atlas-heavy-lift",
+    "name": "Atlas Heavy Lift · Multipurpose Cargo Ship",
+    "file": "models/atlas-heavy-lift/atlas-heavy-lift.glb",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Atlas Heavy Lift · Multipurpose Cargo Ship by AtlasForge 3D. Credit AtlasForge 3D, link to CC BY 4.0 and indicate changes.",
+    "sha256": "5d41e43d18ed9af2b4c73c5fc40cc6f8ffa1d64db4b993e33004fb26b933c70e",
+    "local": "scenery/1255.glb"
+  },
+  {
+    "numericId": 1256,
+    "id": "harbor-link",
+    "name": "Harbor Link · Passenger and Vehicle Ferry",
+    "file": "models/harbor-link/harbor-link-0.2.0.glb",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Harbor Link · Passenger and Vehicle Ferry by AtlasForge 3D. Credit AtlasForge 3D, link to CC BY 4.0 and indicate changes.",
+    "sha256": "d378102639b7b9662c36b565f335bddbc76d89e575c5e87a6141c932cc8c5117",
+    "local": "scenery/1256.glb"
+  },
+  {
+    "numericId": 1257,
+    "id": "prism-harbor-tug",
+    "name": "Prism Harbor · Port Tugboat",
+    "file": "models/prism-harbor-tug/prism-harbor-tug-0.2.0.glb",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Prism Harbor · Port Tugboat by AtlasForge 3D. Credit AtlasForge 3D, link to CC BY 4.0 and indicate changes.",
+    "sha256": "24987615894e142954f566feb988115784c636e104df09ca6e8a3cc2610c69a7",
+    "local": "scenery/1257.glb"
   }
 ]

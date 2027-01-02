@@ -1,3 +1,5 @@
+import {bridgeObstacle} from './causeway.js';
+import {shipping} from './shipping.js';
 import {festivalLand} from './festival.js';
 import {navigable} from './bay.js';
 // Northwind Bay: original fictional maritime scenery, static art displays only.
@@ -59,6 +61,10 @@ export function createCoast(T,sharedModels) {
     // Foam around the three visitor islands, including the narrow inlets.
     float bank=abs(max(abs(p.x-1540.)-150.,abs(mod(p.y-95.,420.)-210.)-174.));
     if(p.x>1280.&&p.y<530.&&p.y> -755.){shore=bank;nearPort=1.;}
+    if(p.y>520. && p.x<182.){
+     float island=max(max(-600.-p.x,p.x-1990.),abs(p.y-1430.)-310.);
+     shore=min(abs(island),abs(p.y-630.));nearPort=1.;
+    }
     float shallowness=(1.-smoothstep(2.,95.,shore))*nearPort;
     vec3 col=mix(deep,shallow,shallowness*.66);
     float lightWave=.75+.20*broad+.16*h*longFade+.055*(rip+crossed)*aliasFade;
@@ -169,7 +175,7 @@ export function createCoast(T,sharedModels) {
   const {x,z,yaw}=r.exit;return {id:r.id,label:r.label,x,z,y:walkSurface(x,z)??0,yaw};
  }
  function shore(X,Z,r){
-  if(festivalLand(X,Z,r))return true;
+  if(bridgeObstacle(X,Z,r)||festivalLand(X,Z,r))return true;
   const x=X-105;
   // Only real shoreline footprints, docks and moored art stop a ride.
   if(X>=-1066-r&&X<=174+r&&Z>=-880-r&&Z<=630+r)return true;
@@ -262,8 +268,8 @@ export function createCoast(T,sharedModels) {
   moored.push({g,x,z,w:L*.5,d:L*.24});return g
  }
  // City waterfront stalls, lighthouses and fishing craft.
- for(const z of [-225,-160,-96,100,170,235]){pier(110,z,65,10);for(const x of [88,115,138])post(x,z)}
- for(const [x,z,len,r,c] of [[109,-211,24,Math.PI/2,0x76513f],[128,-145,27,Math.PI/2,0x8b6148],[105,-80,21,Math.PI/2,0x435f68],[111,115,28,Math.PI/2,0x9c6c42],[128,185,22,Math.PI/2,0x58694b],[108,250,25,Math.PI/2,0x845447],[163,4,20,.4,0x526f75]])dhow(x,z,len,r,c);
+ for(const z of [-225,-160,-96,100,170,235]){pier(z===100?110:112.75,z,z===100?65:70.5,10);for(const x of [88,115,138])post(x,z)}
+ for(const [x,z,len,r,c] of [[109,-211,24,Math.PI/2,0x76513f],[128,-145,27,Math.PI/2,0x8b6148],[105,-80,21,Math.PI/2,0x435f68],[111,115,28,Math.PI/2,0x9c6c42],[128,185,22,Math.PI/2,0x58694b],[108,250,25,Math.PI/2,0x845447],[106,4,20,Math.PI/2,0x526f75]])dhow(x,z,len,r,c);
  staticArt('terminal',13,-228,54,false,0,0);staticArt('warehouse',19,-120,48,false,0,0);staticArt('industry',21,120,54,false,0,Math.PI/2);staticArt('hotel',-23,237,42,false,0,0);staticArt('civic',-24,28,36,false,0,0);
  for(const z of [-118,-70,35,90,153])crane(57,z);
  for(let j=0;j<4;j++)for(let i=0;i<5;i++)container(3+j*9,-59+i*18,[0x587a80,0x9c644c,0x966d47,0x627369][(i+j)%4]);
@@ -272,6 +278,18 @@ export function createCoast(T,sharedModels) {
  lighthouse(65,-323);lighthouse(924,365);
  // These are display models in independent museum-style scenic berths.
  // All sizes are arbitrary scene art units, not real vessel dimensions.
+ // Two public quays flank the open channel at the dhow landing.
+ for(const [z,d] of [[-95,320],[205,146]]){
+  pier(155,z,14,d);
+  for(let k=z-d/2+9;k<z+d/2;k+=25){
+   post(159,k);box(162,.1,k,1.3,1.6,3,0x293641);
+   box(161.4,.51,k,.34,.06,8,0xf5c24d)
+  }
+ }
+ const merchant=shipping.map(([id,X,z,size])=>{
+  const holder=staticArt(id,X-105,z,size,true,-.28);
+  return {id,holder,z,size,x:X-105}
+ });
  const exhibits=[
   {id:1002,z:-255,x:835,size:228,name:'ABRAHAM LINCOLN'},
   {id:1223,z:-66,x:858,size:72,name:'ARLEIGH BURKE'},
@@ -338,9 +356,37 @@ export function createCoast(T,sharedModels) {
   {label:'نمای ناو هواپیمابر',pos:[186,73,230],look:[28,0,20]},
   {label:'نمای چهار ناو',pos:[666,97,-61],look:[853,7,-256]},
   {label:'نمای نزدیک لنج',pos:[652,165,352],look:[866,8,70]},
+  {label:'اسکلهٔ نفتکش و کشتی‌های باری',pos:[486,216,108],look:[120,3,5]},
+  {label:'کشتی مسافربری',pos:[417,47,780],look:[305,10,700]},
   {label:'نمای کل دریا',pos:[142,14,144],look:[111,3,115]}
  ];
- async function load(){if(loading)return loading;loading=(async()=>{const manifest=await fetch('scenery.json').then(r=>r.json());const source=new Map();await Promise.all(exhibits.map(e=>new Promise(resolve=>{const m=manifest.find(a=>a.numericId===e.id);if(!m){failed++;resolve();return}new T.GLTFLoader().load(m.local,a=>{source.set(e.id,a.scene);resolve()},undefined,()=>{failed++;resolve()})})));for(const e of slots){const o=typeof e.id==='number'?source.get(e.id):sharedModels.get(e.id);if(o)fit(o,e);else failed++}return status()})();return loading}
+ async function load(){
+  if(loading)return loading;
+  loading=(async()=>{
+   const manifest=await fetch('scenery.json').then(r=>r.json());
+   const loader=new T.GLTFLoader();
+   const queue=slots.slice();
+   async function loadNext(){
+    while(queue.length){
+     const slot=queue.shift(),id=slot.id;
+     try{
+      const model=typeof id==='number'
+       ?(await loader.loadAsync(manifest.find(m=>m.numericId===id).local)).scene
+       :sharedModels.get(id);
+      if(!model){failed++;continue}
+      fit(model,slot);
+      if(merchant.some(m=>m.id===id)){
+       const b=new T.Box3().setFromObject(slot.holder).getSize(new T.Vector3());
+       moored.push({g:slot.holder,x:slot.holder.position.x,z:slot.holder.position.z,w:b.x/2,d:b.z/2})
+      }
+     }catch(error){failed++;console.warn('Harbor model unavailable',id,error)}
+    }
+   }
+   await Promise.all([loadNext(),loadNext(),loadNext()]);
+   return status()
+  })();
+  return loading
+ }
  function aim(camera,index){const a=views[index];camera.position.copy(group.position).add(new T.Vector3(...a.pos));camera.lookAt(group.position.clone().add(new T.Vector3(...a.look)))}
  function setNight(enabled){
   const n=enabled?1:0;waterUniforms.night.value=n;scenicWake.setNight(enabled);
@@ -350,7 +396,14 @@ export function createCoast(T,sharedModels) {
   waterUniforms.sunTint.value.set(enabled?0xb4c8ff:0xffedce);
   harborLamp.emissiveIntensity=enabled?1.8:.04;
  }
- function setTime(seconds,ws){if(ws?.sunDirection)waterUniforms.sunRay.value.set(...ws.sunDirection);waterUniforms.time.value=Number.isFinite(seconds)?seconds:0}
- function status(){return {loaded:count,failed,slots:slots.length,ships:5,fishingBoats:7,carrierArtScale:228,views:views.length,scenicRides:rides.size,activeRide}}
+ function setTime(seconds,ws,camera){
+  for(const {holder,id,size} of merchant){
+   if(camera)holder.visible=camera.isOrthographicCamera||Math.hypot(camera.position.x-holder.position.x-105,camera.position.z-holder.position.z)<Math.min(camera.far,1250)+size;
+   if(!holder.visible||id<=1251)continue;
+   holder.position.y=-.28+.12*Math.sin(seconds*.79+id);
+   holder.rotation.z=.008*Math.sin(seconds*.54+id)
+  }
+  if(ws?.sunDirection)waterUniforms.sunRay.value.set(...ws.sunDirection);waterUniforms.time.value=Number.isFinite(seconds)?seconds:0}
+ function status(){return {loaded:count,failed,slots:slots.length,ships:5+merchant.filter(e=>e.holder.children.length).length,fishingBoats:7,carrierArtScale:228,views:views.length,scenicRides:rides.size,activeRide}}
  return {group,views,load,aim,status,setNight,setTime,walkSurface,walkBlocked,scenicRide};
 }

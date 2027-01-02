@@ -45,3 +45,10 @@ source file paths, local copies and SHA-256 digests are recorded in
 `base-assets.json`. The only presentation transforms are normalization to the
 fictional scene and orientation on public museum plinths; no model geometry,
 animation or operation is added. License: https://creativecommons.org/licenses/by/4.0/
+
+Merchant fleet (catalog IDs 1249–1257) by AtlasForge 3D, CC BY 4.0.
+The city berths display Meridian Horizon, Aurora Freight and Aurora Gas.
+Meridian Bulk, Aurora Ro-Ro, Solstice Voyager, Atlas Heavy Lift, Harbor Link
+and Prism Harbor appear offshore. GLB files are unchanged. Scene transforms
+adjust scale, orientation, waterline and offshore motion. See scenery.json
+for each credit, source path and checksum.

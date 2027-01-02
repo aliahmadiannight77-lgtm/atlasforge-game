@@ -5,6 +5,9 @@ import {parks} from './energy.js';
 const SAVE_KEY='prism.explore.v1', SETTINGS_KEY='prism.explore.settings.v1';
 const WORLD={minX:-1050,maxX:2000,minZ:-1150,maxZ:1750};
 const zones={
+ freight:{label:'اسکلهٔ تجاری بندر شهر',x:259,z:-32,lx:351,lz:-101,mark:'اسکلهٔ تجاری',icon:'⚓'},
+ hydro:{label:'نیروگاه تلمبه‌ذخیره‌ای اکو',x:-360,z:36,lx:-360,lz:90,mark:'تلمبه‌ذخیره‌ای',icon:'≈'},
+ crossing:{label:'پل فرودگاه شهری',x:-920,z:590,lx:-600,lz:890,mark:'پل فرودگاه'},
  ...Object.fromEntries(Object.entries(destinations).map(([id,d])=>[id,{...d,lx:d.x,lz:1460}])),
  ...Object.fromEntries(parks.map(([id,label,name,z,icon])=>[id,{label:label+' · '+name,x:1540,z:z+119,lx:1510,lz:z-45,mark:name,icon}])),
  park:{label:'پارک ساحلی',x:1052,z:546,mark:'پارک',lx:945,lz:525},
