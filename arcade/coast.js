@@ -18,10 +18,22 @@ export function createCoast(T,sharedModels) {
  const sand=new T.MeshStandardMaterial({map:tex('#aaa994'),roughness:1}),concrete=new T.MeshStandardMaterial({map:tex('#a8aba7',true),roughness:.93}),dark=mat(0x465b62),wood=mat(0x967454,.79),white=0xe6e1d3;
  // Layered, non-periodic surf: coarse swells, fine ripples, Fresnel sky
  // and gently broken foam. Arbitrary aesthetic values only.
- const waterUniforms={sunRay:{value:new T.Vector3(-.57,.72,.38)},horizon:{value:2200},hazeColor:{value:new T.Color()},deep:{value:new T.Color(0x0b4967)},shallow:{value:new T.Color(0x55aaa1)},skyTint:{value:new T.Color(0x9dbfd6)},sunTint:{value:new T.Color(0xffedce)},night:{value:0},time:{value:0}};
- const water=new T.Mesh(new T.PlaneGeometry(6200,6200,1,1),new T.ShaderMaterial({
+ const waterUniforms={sunRay:{value:new T.Vector3(-.57,.72,.38)},horizon:{value:2200},hazeColor:{value:new T.Color()},deep:{value:new T.Color(0x083b58)},shallow:{value:new T.Color(0x319c99)},skyTint:{value:new T.Color(0x9dbfd6)},sunTint:{value:new T.Color(0xffedce)},night:{value:0},time:{value:0}};
+ const water=new T.Mesh(new T.PlaneGeometry(6200,6200,224,224),new T.ShaderMaterial({
   uniforms:waterUniforms,
-  vertexShader:'varying vec3 wp;void main(){wp=(modelMatrix*vec4(position,1.0)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.0);}',
+  vertexShader:`
+   varying vec3 wp;
+   uniform float time;
+   void main(){
+    wp=(modelMatrix*vec4(position,1.)).xyz;
+    vec2 p=wp.xz;
+    float a=sin(dot(p,vec2(.041,.022))+time*.87);
+    float b=sin(dot(p,vec2(-.018,.058))-time*1.1+a*.6);
+    float c=sin(dot(p,vec2(.023,-.014))+time*.61);
+    float sheltered=smoothstep(0.,75.,max(abs(p.x-1540.)-168.,abs(p.y+110.)-620.));
+    wp.y+=(.105*a+.092*b+.071*c)*mix(.12,1.,sheltered);
+    gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);
+   }`,
   fragmentShader:`
    varying vec3 wp;
    uniform vec3 deep,shallow,skyTint,sunTint,hazeColor;
@@ -29,6 +41,10 @@ export function createCoast(T,sharedModels) {
    uniform float night,time;
    float hash(vec2 q){q=fract(q*vec2(123.34,456.21));q+=dot(q,q+45.32);return fract(q.x*q.y);}
    float noise(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
+   float coastDistance(vec2 p,vec2 center,vec2 radius){
+    vec2 q=abs(p-center)-radius;
+    return length(max(q,0.))+min(max(q.x,q.y),0.);
+   }
    float swell(vec2 p){
     float n=noise(p*.019)*5.8+noise(p*.006+9.)*2.3;
     return .56*sin(dot(p,vec2(.062,.031))+n+time*.32)+.27*sin(dot(p,vec2(-.037,.092))-n*.73+time*.45)+.17*sin(dot(p,vec2(.105,-.022))+n*.6-time*.25);
@@ -56,22 +72,26 @@ export function createCoast(T,sharedModels) {
     vec3 view=normalize(cameraPosition-wp);
     float facing=clamp(dot(normal,view),0.,1.);
     float fresnel=.025+.83*pow(1.-facing,4.9);
-    float shore=min(abs(p.x-185.),abs(p.x-1000.));
-    float nearPort=1.-smoothstep(360.,535.,abs(p.y));
-    // Foam around the three visitor islands, including the narrow inlets.
-    float bank=abs(max(abs(p.x-1540.)-150.,abs(mod(p.y-95.,420.)-210.)-174.));
-    if(p.x>1280.&&p.y<530.&&p.y> -755.){shore=bank;nearPort=1.;}
-    if(p.y>520. && p.x<182.){
-     float island=max(max(-600.-p.x,p.x-1990.),abs(p.y-1430.)-310.);
-     shore=min(abs(island),abs(p.y-630.));nearPort=1.;
+    float shore=min(coastDistance(p,vec2(-446.,-125.),vec2(620.,755.)),
+                    coastDistance(p,vec2(695.,1430.),vec2(1295.,310.)));
+    shore=min(shore,coastDistance(p,vec2(1130.,0.),vec2(130.,500.)));
+    shore=min(shore,coastDistance(p,vec2(1400.,678.),vec2(400.,182.)));
+    shore=min(shore,coastDistance(p,vec2(1400.,1005.),vec2(400.,115.)));
+    if(p.y<510.&&p.y> -800.){
+     float bank=coastDistance(vec2(p.x,mod(p.y-95.,420.)-210.),vec2(1540.,0.),vec2(150.,174.));
+     shore=min(shore,bank);
     }
-    float shallowness=(1.-smoothstep(2.,95.,shore))*nearPort;
-    vec3 col=mix(deep,shallow,shallowness*.66);
+    shore=max(0.,shore);
+    float nearPort=1.;
+    float sandbar=12.*(broad-.5)+6.*(n-.5);
+    float shallowness=(1.-smoothstep(2.,106.,shore+sandbar))*nearPort;
+    vec3 col=mix(deep,shallow,shallowness*.81);
     float lightWave=.75+.20*broad+.16*h*longFade+.055*(rip+crossed)*aliasFade;
     col*=max(.53,lightWave);col+=vec3(.006,.019,.023)*(micro-.5)*aliasFade;
     vec3 reflected=reflect(-view,normal);
     float skyCloud=noise(reflected.xz*4.+time*.009);
-    vec3 reflectedSky=skyTint*mix(.73,1.17,skyCloud);
+    vec3 reflectedSky=mix(skyTint*1.18,skyTint*vec3(.39,.66,.85),smoothstep(0.,.78,reflected.y));
+    reflectedSky+=skyTint*.34*smoothstep(.43,.75,skyCloud);
     col=mix(col,reflectedSky,fresnel);
     col+=vec3(.03,.10,.10)*smoothstep(.53,.93,broad)*shallowness*(1.-night);
     vec3 lightDir=normalize(mix(sunRay,vec3(.37,.58,-.65),night));
@@ -83,6 +103,8 @@ export function createCoast(T,sharedModels) {
     float shoreline=(1.-smoothstep(.5,3.8,abs(shore-1.5*h)))*nearPort;
     float lace=smoothstep(.39,.72,noise(p*.28+vec2(time*.19,-time*.06))+.1*rip);
     float foam=shoreline*(.25+.58*lace)*(.82+.18*sin(shore*3.-time*1.65+4.*n));
+    float breaker=sin(shore*1.29-time*1.85+3.*broad+h);
+    foam+=smoothstep(.61,.97,breaker)*(1.-smoothstep(2.,16.,shore))*lace*.42;
     float whitecaps=smoothstep(.75,.96,h+.10*crossed)*smoothstep(.53,.78,n)*.23*max(.21,aliasFade)*longFade;
     vec3 foamColor=mix(vec3(.79,.88,.88),vec3(.30,.42,.53),night);
     col=mix(col,foamColor,clamp(foam+whitecaps,0.,.72));
@@ -190,7 +212,7 @@ export function createCoast(T,sharedModels) {
  const scenicRide={boat(){const r=rides.get(activeRide);return r&&{x:r.x+105,z:r.z,size:r.size}},near:rideNear,board:rideBoard,step:rideStep,toggle:rideToggle,exit:rideExit,status:id=>id===activeRide?ridePose(rides.get(id)):null,label:id=>rides.get(id)?.label??'',active:()=>activeRide};
  const slots=[];
  function staticArt(id,x,z,size,parallelToZ=true,y=0,rot=null){const holder=new T.Group();holder.position.set(x,y,z);group.add(holder);slots.push({id,holder,size,parallelToZ,rot});return holder}
- function fit(obj,slot){const a=obj.clone(true),bounds=new T.Box3().setFromObject(a),s=bounds.getSize(new T.Vector3()),c=bounds.getCenter(new T.Vector3()),scale=slot.size/Math.max(s.x,s.y,s.z);a.scale.setScalar(scale);a.position.set(-c.x*scale,-bounds.min.y*scale-(typeof slot.id==='number'?Math.min(7,s.y*scale*.23):0),-c.z*scale);slot.holder.rotation.y=slot.rot??((s.x>s.z)===slot.parallelToZ?Math.PI/2:0);slot.holder.add(a);count++;if(typeof slot.id==='string'){slot.holder.updateMatrixWorld(true);const b=new T.Box3().setFromObject(slot.holder);obstacle((b.min.x+b.max.x)/2-group.position.x,(b.min.z+b.max.z)/2-group.position.z,b.max.x-b.min.x,b.max.z-b.min.z)}}
+ function fit(obj,slot){const a=obj.clone(true),bounds=new T.Box3().setFromObject(a),s=bounds.getSize(new T.Vector3()),c=bounds.getCenter(new T.Vector3()),scale=slot.size/Math.max(s.x,s.y,s.z);a.scale.setScalar(scale);a.position.set(-c.x*scale,-bounds.min.y*scale-(typeof slot.id==='number'?Math.min(7,s.y*scale*.23):0),-c.z*scale);slot.holder.rotation.y=slot.rot??((s.x>s.z)===slot.parallelToZ?Math.PI/2:0);slot.holder.add(a);count++;if(typeof slot.id==='string'){slot.holder.updateWorldMatrix(true,true);const b=new T.Box3().setFromObject(slot.holder);obstacle((b.min.x+b.max.x)/2-group.position.x,(b.min.z+b.max.z)/2-group.position.z,b.max.x-b.min.x,b.max.z-b.min.z)}}
  function sign(text,x,y,z,w=1.6,rot=0){const ca=document.createElement('canvas');ca.width=512;ca.height=160;const c=ca.getContext('2d');c.fillStyle='#244850';c.fillRect(0,0,512,160);c.strokeStyle='#e2ece8';c.lineWidth=5;c.strokeRect(6,6,500,148);c.fillStyle='#fff7e2';c.font='bold 48px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText(text,256,80);const tx=new T.CanvasTexture(ca);tx.colorSpace=T.SRGBColorSpace;const mat=new T.MeshBasicMaterial({map:tx,side:T.FrontSide});for(const side of [-1,1]){const p=new T.Mesh(new T.PlaneGeometry(w,w*.31),mat);p.position.set(x+Math.sin(rot)*side*.018,y,z+Math.cos(rot)*side*.018);p.rotation.y=rot+(side<0?Math.PI:0);group.add(p)}cyl(x,y*.5,z,.07,y,0x45535b);obstacle(x,z,.15,.15)}
  function pier(x,z,w,d){box(x,.10,z,w,.76,d,concrete);addRect(x,z,w,d,.48);
   const horizontal=w>d;
@@ -270,7 +292,7 @@ export function createCoast(T,sharedModels) {
  // City waterfront stalls, lighthouses and fishing craft.
  for(const z of [-225,-160,-96,100,170,235]){pier(z===100?110:112.75,z,z===100?65:70.5,10);for(const x of [88,115,138])post(x,z)}
  for(const [x,z,len,r,c] of [[109,-211,24,Math.PI/2,0x76513f],[128,-145,27,Math.PI/2,0x8b6148],[105,-80,21,Math.PI/2,0x435f68],[111,115,28,Math.PI/2,0x9c6c42],[128,185,22,Math.PI/2,0x58694b],[108,250,25,Math.PI/2,0x845447],[106,4,20,Math.PI/2,0x526f75]])dhow(x,z,len,r,c);
- staticArt('terminal',13,-228,54,false,0,0);staticArt('warehouse',19,-120,48,false,0,0);staticArt('industry',21,120,54,false,0,Math.PI/2);staticArt('hotel',-23,237,42,false,0,0);staticArt('civic',-24,28,36,false,0,0);
+ staticArt('terminal',29,-228,44,false,0,0);staticArt('warehouse',30,-120,42,false,0,0);staticArt('industry',21,120,54,false,0,Math.PI/2);staticArt('hotel',-23,237,42,false,0,0);staticArt('civic',-24,28,36,false,0,0);
  for(const z of [-118,-70,35,90,153])crane(57,z);
  for(let j=0;j<4;j++)for(let i=0;i<5;i++)container(3+j*9,-59+i*18,[0x587a80,0x9c644c,0x966d47,0x627369][(i+j)%4]);
  sign('MARINA →',55,1.65,5,1.6,Math.PI/2);
@@ -313,7 +335,7 @@ export function createCoast(T,sharedModels) {
  for(let z=-330;z<=330;z+=44)post(914,z);for(let i=0;i<4;i++){container(939+i*9,-92,0x6e8d92);container(939+i*9,-72,0xaa7652)}
  sign('MUSEUM ←',914,1.65,-8,1.6,-Math.PI/2);
  sign('WATERFRONT',1035,1.65,308,1.6,0);
- for(const [x,z] of [[-60,-362],[-46,-302],[-20,350],[1035,358],[1055,-378]]){flat(x,z,24,15,0x738472,.08);for(let j=-1;j<2;j++){cyl(x+j*7,1.5,z,.28,3,0x605a48);const crown=new T.Mesh(new T.IcosahedronGeometry(2.4,1),mat(0x477061));crown.position.set(x+j*7,4,z);group.add(crown)}}
+ for(const [x,z] of [[-20,350],[1035,358],[1055,-378]]){flat(x,z,24,15,0x738472,.08);for(let j=-1;j<2;j++){cyl(x+j*7,1.5,z,.28,3,0x605a48);const crown=new T.Mesh(new T.IcosahedronGeometry(2.4,1),mat(0x477061));crown.position.set(x+j*7,4,z);group.add(crown)}}
  // Organic shore silhouettes, with irregular ridgelines, rock strata and grass.
  // Keep scenic features behind the port and entirely away from the city/bridge.
  const shoreRockMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.97});
@@ -340,7 +362,7 @@ export function createCoast(T,sharedModels) {
   geom.setIndex(index);geom.setAttribute('color',new T.Float32BufferAttribute(colors,3));geom.computeVertexNormals();
   const o=new T.Mesh(geom,shoreRockMat);o.position.set(cx,-.36,cz);group.add(o);return o;
  }
- scenicRidge(-180,-384,165,205,34,16);
+ scenicRidge(-178,-797,165,131,34,16);
  scenicRidge(-186,588,165,165,28,27);
  scenicRidge(1175,-300,115,245,33,36);
  scenicRidge(1171,-96,116,200,32,45);
@@ -350,7 +372,7 @@ export function createCoast(T,sharedModels) {
  const rockGeom=new T.IcosahedronGeometry(1,2),rockP=rockGeom.attributes.position;
  for(let i=0;i<rockP.count;i++){const x=rockP.getX(i),y=rockP.getY(i),z=rockP.getZ(i);const f=.83+.23*Math.sin(x*4.6+y*5.1-z*3.9)+.09*Math.sin(x*8.1-z*9.7);rockP.setXYZ(i,x*f,y*f,z*f)}
  rockGeom.computeVertexNormals();const boulders=new T.InstancedMesh(rockGeom,mat(0x818680,.96),36),dummy=new T.Object3D();
- for(let i=0;i<36;i++){const west=i<12;const z=west?(i<6?-430+rand()*100:542+rand()*92):-425+rand()*820;dummy.position.set(west?-162-rand()*14:1134+rand()*18,-.22,z);dummy.scale.set(2+rand()*8,1.8+rand()*5.2,2+rand()*7.7);dummy.rotation.set(rand()*.49,rand()*6.28,rand()*.46);dummy.updateMatrix();boulders.setMatrixAt(i,dummy.matrix);const shade=.79+rand()*.26;boulders.setColorAt(i,new T.Color(shade,shade,shade));}group.add(boulders);
+ for(let i=0;i<36;i++){const west=i<12;const z=west?(i<6?-850+rand()*100:542+rand()*92):-425+rand()*820;dummy.position.set(west?-162-rand()*14:1134+rand()*18,-.22,z);dummy.scale.set(2+rand()*8,1.8+rand()*5.2,2+rand()*7.7);dummy.rotation.set(rand()*.49,rand()*6.28,rand()*.46);dummy.updateMatrix();boulders.setMatrixAt(i,dummy.matrix);const shade=.79+rand()*.26;boulders.setColorAt(i,new T.Color(shade,shade,shade));}group.add(boulders);
  const views=[
   {label:'نمای بندر شهر',pos:[420,610,720],look:[475,0,0]},
   {label:'نمای ناو هواپیمابر',pos:[186,73,230],look:[28,0,20]},
@@ -390,8 +412,8 @@ export function createCoast(T,sharedModels) {
  function aim(camera,index){const a=views[index];camera.position.copy(group.position).add(new T.Vector3(...a.pos));camera.lookAt(group.position.clone().add(new T.Vector3(...a.look)))}
  function setNight(enabled){
   const n=enabled?1:0;waterUniforms.night.value=n;scenicWake.setNight(enabled);
-  waterUniforms.deep.value.set(enabled?0x081b34:0x0b4967);
-  waterUniforms.shallow.value.set(enabled?0x214d55:0x55aaa1);
+  waterUniforms.deep.value.set(enabled?0x081b34:0x083b58);
+  waterUniforms.shallow.value.set(enabled?0x214d55:0x319c99);
   waterUniforms.skyTint.value.set(enabled?0x354969:0x9dbfd6);
   waterUniforms.sunTint.value.set(enabled?0xb4c8ff:0xffedce);
   harborLamp.emissiveIntensity=enabled?1.8:.04;

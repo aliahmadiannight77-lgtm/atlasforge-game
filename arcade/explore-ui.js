@@ -1,3 +1,4 @@
+import {avenues,streets} from './uptown.js';
 import {parks} from './energy.js';
 import {SAVE_KEY, WORLD, zones, ZONE_COUNT, DEFAULTS, DEFAULT_WEATHER, DEFAULT_TIME, clamp, isObject, finite, normalizeYaw, normalizeHour, cleanVisited, options, safeStorage, parseJSON, read, write, erase, normalizeSettings, cleanPosition, validateSave, copy, SETTINGS_KEY} from './explore-save.js';
 const styleText=`
@@ -179,7 +180,7 @@ export function createExploreUI(config={}){
   return false
  }
  function save(status=lastSafeStatus??lastStatus,context={}){
-  if(status?.riding&&Array.isArray(status.savePosition))status={...status,position:status.savePosition,yaw:finite(status.saveYaw)?status.saveYaw:status.yaw,pitch:finite(status.savePitch)?status.savePitch:status.pitch};
+  if(Array.isArray(status?.savePosition))status={...status,position:status.savePosition,yaw:finite(status.saveYaw)?status.saveYaw:status.yaw,pitch:finite(status.savePitch)?status.savePitch:status.pitch};
   else if(status===lastStatus&&lastSafeStatus)status=lastSafeStatus;
   const p=cleanPosition(status);if(!p)return null;
   if(resetAnchor&&equalPosition(resetAnchor,p))return null;
@@ -237,6 +238,9 @@ export function createExploreUI(config={}){
   // Road ribbon layer: only generalized visitor connections.
   for(const [,,,z] of parks)path([[1375,z-190],[1705,z-190],[1705,z+190],[1375,z+190]],'#759161','#b6c79e');
   const route=(pts)=>{sc.lineCap='round';sc.lineJoin='round';path(pts,null,'#dae0c499',2.7);path(pts,null,'#39484d',1.6)};
+  path([[-111,-712],[110,-712],[110,-118],[-111,-118]],"#788990");
+  for(const x of avenues)route([[x,-704],[x,-117]]);
+  for(const z of streets)route([[-104,z],[104,z]]);
   path([[-600,1120],[1990,1120],[1990,1740],[-600,1740]],'#63895e','#aac58e');route([[-240,1170],[1960,1170]]);route([[1400,1060],[1400,1170]]);
   route([[0,1170],[0,1280]]);path([[-530,1550],[530,1550],[530,1610],[-530,1610]],"#39484d");
   for(const x of [775,1340,1800])route([[x,1170],[x,1650]]);
@@ -301,7 +305,7 @@ export function createExploreUI(config={}){
   if(!p)return;
   if(actual.enabled===false)return;
   const newVisit=recordVisited(p.zone),changed=!equalPosition(lastStatus,p);
-  lastStatus=p;lastSafeStatus=actual.riding&&Array.isArray(actual.savePosition)?{...p,position:actual.savePosition,yaw:finite(actual.saveYaw)?actual.saveYaw:p.yaw,pitch:finite(actual.savePitch)?actual.savePitch:p.pitch}:p;saveBtn.disabled=false;
+  lastStatus=p;lastSafeStatus=Array.isArray(actual.savePosition)?{...p,position:actual.savePosition,yaw:finite(actual.saveYaw)?actual.saveYaw:p.yaw,pitch:finite(actual.savePitch)?actual.savePitch:p.pitch}:p;saveBtn.disabled=false;
   if(actual.nearbyAction)actionBtn.setAttribute('aria-label',actual.nearbyAction.label);
   actionBtn.hidden=!actual.nearbyAction;actionBtn.disabled=actual.nearbyAction?.disabled===true;if(actual.nearbyAction?.label)actionBtn.textContent=actual.nearbyAction.label+' · E';
   const ride=actual.ride;hud.dataset.riding=String(!!ride);ridePanel.hidden=!ride;if(ride){viewBtn.hidden=!ride.vehicle;viewBtn.textContent=ride.first?'تعقیب · V':'اول شخص · V';

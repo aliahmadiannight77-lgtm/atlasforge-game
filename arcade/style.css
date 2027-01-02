@@ -63,3 +63,10 @@
  #menu .choose{flex-direction:column;gap:6px;margin-bottom:0}#menu .choose select{min-height:32px;margin-top:3px}
  #menu .primary{min-height:42px}#menu .controls{line-height:1.45}
 }
+body.submerged::after{
+ content:"غرق شدی · بازگشت به خشکی";
+ position:fixed;inset:0;z-index:90;pointer-events:none;
+ display:grid;place-items:center;color:#e4fdff;font:bold 20px Tahoma,sans-serif;
+ background:radial-gradient(ellipse at 50% 10%,#16879d66,#032437ed 80%);
+ text-shadow:0 2px 6px #00131d;opacity:var(--immersion)
+}

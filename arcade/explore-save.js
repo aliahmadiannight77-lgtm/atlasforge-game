@@ -5,6 +5,7 @@ import {parks} from './energy.js';
 const SAVE_KEY='prism.explore.v1', SETTINGS_KEY='prism.explore.settings.v1';
 const WORLD={minX:-1050,maxX:2000,minZ:-1150,maxZ:1750};
 const zones={
+ uptown:{label:'شمال شهر پریزم',x:0,z:-138,lx:-10,lz:-430,mark:'شمال شهر',icon:'◆'},
  freight:{label:'اسکلهٔ تجاری بندر شهر',x:259,z:-32,lx:351,lz:-101,mark:'اسکلهٔ تجاری',icon:'⚓'},
  hydro:{label:'نیروگاه تلمبه‌ذخیره‌ای اکو',x:-360,z:36,lx:-360,lz:90,mark:'تلمبه‌ذخیره‌ای',icon:'≈'},
  crossing:{label:'پل فرودگاه شهری',x:-920,z:590,lx:-600,lz:890,mark:'پل فرودگاه'},

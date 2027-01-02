@@ -1,3 +1,4 @@
+import {createUptown} from './uptown.js';
 import {foothills} from './foothills.js';
 import {buildCrossing,station} from './causeway.js';
 import {woodland} from './woodland.js';
@@ -238,7 +239,9 @@ export function createLandscape(T,models,modelObject){
  function freeTree(x,z,minDist){const a=Math.floor(x/gridSize),b=Math.floor(z/gridSize);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const q of occupancy.get((a+i)+':'+(b+j))||[])if(Math.hypot(x-q[0],z-q[1])<minDist)return false;return true}
  function markTree(x,z){const k=Math.floor(x/gridSize)+':'+Math.floor(z/gridSize),arr=occupancy.get(k)||[];arr.push([x,z]);occupancy.set(k,arr)}
  function sampleForest(){
+  // Reserve the entire new street grid before planting.
   let x=-1040+rng()*1060,z=-725+rng()*1370;
+  if(x>-116&&z<-117&&z>-716)return null;
   if(x>-148&&z>-154&&z<153)return null;
   if(x>-760&&x<-128&&z>-700&&z<-160)return null;
   if(x>-690&&x<-176&&Math.abs(z-355)<26)return null;
@@ -332,7 +335,6 @@ export function createLandscape(T,models,modelObject){
  panel(cavern,'EXIT / ECHO ROAD',0,8.55,90,10,Math.PI);
  box(cavern,0,3.7,96,13,7.6,.5,glow(0x58828e));
 
- 
  for(const z of [-68,-34,0,34,68]){slab(cavern,0,z,203,.28,cyan,.055);for(const x of [-83,83])box(cavern,x,3,z,.45,6,.45,blue)}
  for(const x of [-55,55]){slab(cavern,x,0,.24,169,cyan,.06)}
  // Glowing pedestrian atrium and civic building art.
@@ -385,7 +387,9 @@ export function createLandscape(T,models,modelObject){
  flushBatches();
 
  function status(){return {trees:count,mountains:4,bridge:true,tunnel:true,buildings,sculptures:0,shrubs:shrubCount,woodlandTiles:woodlandTileGroups.size,woodlandBatches:woodlandBatchCount,exhibitsReady,exhibitsFailed,views:views.length,walking:!!walk}}
- const updateNature=woodland(T,woodlandTileGroups);
+ const forestUpdate=woodland(T,woodlandTileGroups);
+ const uptown=createUptown({T,outdoors,mat,batchBox,walkColliders,roadLamp,panel,streetLampMaterial});
+ function updateNature(pos,time,map){forestUpdate(pos,time,map);uptown.visible=map||Math.hypot(pos.x,pos.z+414)<1220}
  foothills({T,outdoors,mat,slab,beam,panel,batchBox,walkColliders,streetLampMaterial});
  buildCrossing({T,outdoors,mat,road,batchBox,streetLampMaterial});
  const east=createEast(T,{outdoors,box,slab,batchBox,mat,glow,panel,roadLamp,walkColliders,meadowMap,road,modelObject});flushBatches();

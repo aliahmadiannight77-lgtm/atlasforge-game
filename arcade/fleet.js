@@ -71,7 +71,7 @@ export function createFleet(T,parent,scenes,sea,blocked,displays=[],rides){
  const occupied=(x,z)=>[...vehicles.values()].some(v=>v!==active&&Math.hypot(x-v.x,z-v.z)<v.r+.25);
  function pose(v){
   const {x,z,y,yaw,id,label,motion,air,r}=v;
-  return {eye:v.eye,speed:Math.round(Math.abs(v.speed)),warning:v.warning,id,label,x,z,y,yaw,motion,air,vehicle:true,parked:!air||y<.2,canExit:!motion&&!v.speed&&(!air||y<.2),
+  return {sinking:v.fall?.time||0,eye:v.eye,speed:Math.round(Math.abs(v.speed)),warning:v.warning,id,label,x,z,y,yaw,motion,air,vehicle:true,parked:!air||y<.2,canExit:!v.fall&&!motion&&!v.speed&&(!air||y<.2),
    camera:[x-Math.sin(yaw)*r*3.7,y+r*1.7,z-Math.cos(yaw)*r*3.7],target:[x,y+1.4,z]}
  }
  function sync(v){
@@ -89,6 +89,16 @@ export function createFleet(T,parent,scenes,sea,blocked,displays=[],rides){
    if(id==='skywheel')return rides.step();
    if(!active)return sea.step(id,f,s,dt);
    const v=active;
+   if(v.fall){
+    const t=v.fall.time+=dt;
+    const drift=v.fall.speed*(1-Math.exp(-3*t))/3;
+    v.x=v.fall.x+Math.sin(v.yaw)*drift;v.z=v.fall.z+Math.cos(v.yaw)*drift;
+    v.y=Math.max(-6,v.fall.y-4*t*t);
+    v.pitch=Math.sign(v.fall.speed)*Math.min(.86,t*.85);
+    v.bank=.24*Math.sin(t*2);
+    v.warning='خودرو در حال غرق شدن است';
+    return {...sync(v),recovered:t>=2.2}
+   }
    const d=advance(v,this,f,s,dt);
    for(const w of v.wheels)w.rotation.x+=d/.42;
    for(const t of v.treads)t.position.z=(t.position.z-d+6.3)%4.2-2.1;
@@ -98,7 +108,7 @@ export function createFleet(T,parent,scenes,sea,blocked,displays=[],rides){
    if(id==='skywheel')return rides.exit();
    if(!active)return sea.exit(id,force);
    const v=active;
-   if(force){Object.assign(v,{x:v.home,z:v.homeZ,speed:0,bank:0,pitch:0,warning:"",y:.1,yaw:0,motion:false});sync(v);active=null;return null}
+   if(force){Object.assign(v,{fall:null,x:v.home,z:v.homeZ,speed:0,bank:0,pitch:0,warning:"",y:.1,yaw:0,motion:false});sync(v);active=null;return null}
    if(!pose(v).canExit)return null;
    for(let i=0;i<12;i++){
     const x=v.x+(v.r+1)*Math.cos(i*Math.PI/6),z=v.z+(v.r+1)*Math.sin(i*Math.PI/6);
