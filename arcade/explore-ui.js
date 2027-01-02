@@ -237,6 +237,8 @@ export function createExploreUI(config={}){
   // Road ribbon layer: only generalized visitor connections.
   for(const [,,,z] of parks)path([[1375,z-190],[1705,z-190],[1705,z+190],[1375,z+190]],'#759161','#b6c79e');
   const route=(pts)=>{sc.lineCap='round';sc.lineJoin='round';path(pts,null,'#dae0c499',2.7);path(pts,null,'#39484d',1.6)};
+  path([[490,1120],[1990,1120],[1990,1740],[490,1740]],'#63895e','#aac58e');route([[520,1170],[1960,1170]]);route([[1400,1060],[1400,1170]]);
+  for(const x of [775,1340,1800])route([[x,1170],[x,1650]]);
   route([[1670,590],[1670,-690]]);
   for(const [,,,z] of parks)route([[1670,z+112],[1440,z+112]]);
   route([[1100,380],[1130,380],[1130,1030],[1670,1030],[1670,590],[1130,590]]);route([[1400,590],[1400,1030]]);route([[1040,818],[1760,818]]);
@@ -301,7 +303,7 @@ export function createExploreUI(config={}){
   if(actual.nearbyAction)actionBtn.setAttribute('aria-label',actual.nearbyAction.label);
   actionBtn.hidden=!actual.nearbyAction;actionBtn.disabled=actual.nearbyAction?.disabled===true;if(actual.nearbyAction?.label)actionBtn.textContent=actual.nearbyAction.label+' · E';
   const ride=actual.ride;hud.dataset.riding=String(!!ride);ridePanel.hidden=!ride;if(ride){viewBtn.hidden=!ride.vehicle;viewBtn.textContent=ride.first?'تعقیب · V':'اول شخص · V';
- rideTitle.textContent=ride.vehicle?ride.label+' · '+numberFa(ride.speed)+' واحد/ث':ride.label;rideStatus.textContent=ride.canExit?'✓ آماده پیاده شدن':ride.motion?'● حرکت فعال':'○ حرکت متوقف';rideTip.textContent=ride.vehicle?(ride.warning||(ride.air?'M پرواز یا فرود روی زمین باز':'V دوربین · R بازنشانی')):ride.parked?'داخل نشان بازگشت هستید.':('حلقه زرد را پیدا کنید و به داخل آن برگردید.');rideToggle.textContent=ride.motion?'توقف حرکت · M':'فعال کردن حرکت · M';rideToggle.setAttribute('aria-pressed',String(!!ride.motion));rideTop.setAttribute('aria-pressed',String(!!ride.topDown));moveHint.textContent='W/S حرکت · A/D چرخش · M توقف · ماوس چرخش دوربین · اسکرول زوم';}else moveHint.textContent='WASD / فلش‌ها · کلیک روی صحنه، نگاه آزاد · Esc خروج';
+ rideTitle.textContent=ride.vehicle?ride.label+' · '+numberFa(ride.speed)+' واحد/ث':ride.label;rideStatus.textContent=ride.canExit?'✓ آماده پیاده شدن':ride.motion?'● حرکت فعال':'○ حرکت متوقف';rideTip.textContent=ride.attraction?'M مکث یا ادامه · E پیاده شدن':ride.vehicle?(ride.warning||(ride.air?'M پرواز یا فرود روی زمین باز':'V دوربین · R بازنشانی')):ride.parked?'داخل نشان بازگشت هستید.':('حلقه زرد را پیدا کنید و به داخل آن برگردید.');rideToggle.textContent=ride.motion?'توقف حرکت · M':'فعال کردن حرکت · M';rideToggle.setAttribute('aria-pressed',String(!!ride.motion));rideTop.setAttribute('aria-pressed',String(!!ride.topDown));moveHint.textContent='W/S حرکت · A/D چرخش · M توقف · ماوس چرخش دوربین · اسکرول زوم';}else moveHint.textContent='WASD / فلش‌ها · کلیک روی صحنه، نگاه آزاد · Esc خروج';
   lastEnvironment={...lastEnvironment,...weatherFromContext(context)};displayConditions();
   const now=Date.now(),ambientChange=finite(lastEnvironment.hour)&&(!finite(saved?.hour)||Math.abs(lastEnvironment.hour-saved.hour)>.02)||lastEnvironment.weather!==saved?.weatherAtSave;
   if((changed||newVisit||!saved||ambientChange)&&now-lastSaveTime>=4000&&!dialog.open)save(lastSafeStatus);

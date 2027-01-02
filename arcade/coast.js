@@ -1,3 +1,4 @@
+import {festivalLand} from './festival.js';
 import {navigable} from './bay.js';
 // Northwind Bay: original fictional maritime scenery, static art displays only.
 // No naval combat, positioning logic, real berthing engineering or weapons operation.
@@ -33,6 +34,7 @@ export function createCoast(T,sharedModels) {
    void main(){
     vec2 p=wp.xz;
     if(p.x> -1066. && p.x<174. && p.y> -880. && p.y<630.)discard;
+    if(p.x>490. && p.x<1990. && p.y>1120. && p.y<1740.)discard;
     float dist=length(cameraPosition-wp);
     float n=noise(p*.053+vec2(time*.028,-time*.017));
     float broad=noise(p*.011+vec2(n*1.4,-n*1.1));
@@ -167,6 +169,7 @@ export function createCoast(T,sharedModels) {
   const {x,z,yaw}=r.exit;return {id:r.id,label:r.label,x,z,y:walkSurface(x,z)??0,yaw};
  }
  function shore(X,Z,r){
+  if(festivalLand(X,Z,r))return true;
   const x=X-105;
   // Only real shoreline footprints, docks and moored art stop a ride.
   if(X>=-1066-r&&X<=174+r&&Z>=-880-r&&Z<=630+r)return true;

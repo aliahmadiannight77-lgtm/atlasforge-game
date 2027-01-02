@@ -1,13 +1,16 @@
+import {createFestival,festivalLand} from './festival.js';
 import {createVapor} from './vapor.js';
 import {createParks,parkSurface} from './energy.js';
 // Eastbank public promenade. One footprint per solid or row, shared by rides and walkers.
 export function eastSurface(x,z){
+ if(festivalLand(x,z))return .08;
  if(z<495)return parkSurface(x,z);
  if(x<1000||x>1800||z>1120)return null;
  if(Math.abs(z-875)<15&&[1130,1400,1670].every(a=>Math.abs(x-a)>8))return null;
  return .08
 }
 export function createEast(T,{outdoors,box,slab,batchBox,mat,glow,panel,roadLamp,walkColliders,meadowMap,road,modelObject}){
+ const festival=createFestival(T,outdoors,walkColliders,panel,meadowMap);
  const parks=createParks(T,{outdoors,walkColliders,batchBox,panel});
  const g=new T.Group(),buildings=[],steam=createVapor(T,g),light=glow(0xffdb8a);
  outdoors.add(g);
@@ -118,14 +121,15 @@ export function createEast(T,{outdoors,box,slab,batchBox,mat,glow,panel,roadLamp
  for(let i=-8;i<=8;i+=3)box(tram,i,2,0,.19,1.4,3.16,0xeae4cd);
  tram.position.set(1400,0,1008);
  // Low rolling headlands beyond the public promenade.
- for(let i=0;i<20;i++){
+ for(let i=0;i<14;i++){
   const m=new T.Mesh(new T.IcosahedronGeometry(1,1),mat(i%2?0x597668:0x677f70));
   m.position.set(1920+25*Math.sin(i),-9,445+i*43);
   m.scale.set(114,55+37*Math.sin(i*1.7),95);g.add(m)
  }
  let time=0;
- return {blocked:(x,z)=>Math.abs(z-1008)<1.9&&Math.abs(x-tram.position.x)<9.9,
+ return {festival,blocked:(x,z)=>Math.abs(z-1008)<1.9&&Math.abs(x-tram.position.x)<9.9,
  update(dt,x,z,ws,overview=false){
+  festival.update(dt,x,z,ws,overview);
   parks.update(dt,x,z,ws,overview);
   g.visible=x>200||z>250;
   for(const o of buildings)o.visible=overview||z>=495||x<1280||Math.hypot(o.position.x-x,o.position.z-z)<510;

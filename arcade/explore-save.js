@@ -1,9 +1,11 @@
+import {destinations} from './festival.js';
 import {parks} from './energy.js';
 // Operation Prism: a decorative orientation map and local-only exploration preferences.
 // This UI shows the fictional world, not real geographic or operational information.
 const SAVE_KEY='prism.explore.v1', SETTINGS_KEY='prism.explore.settings.v1';
-const WORLD={minX:-1050,maxX:1800,minZ:-1150,maxZ:1150};
+const WORLD={minX:-1050,maxX:2000,minZ:-1150,maxZ:1750};
 const zones={
+ ...Object.fromEntries(Object.entries(destinations).map(([id,d])=>[id,{...d,lx:d.x,lz:1460}])),
  ...Object.fromEntries(parks.map(([id,label,name,z,icon])=>[id,{label:label+' · '+name,x:1540,z:z+119,lx:1510,lz:z-45,mark:name,icon}])),
  park:{label:'پارک ساحلی',x:1052,z:546,mark:'پارک',lx:945,lz:525},
  yard:{label:'محوطه نورث‌ویند',x:-470,z:-338,mark:'سواری',lx:-470,lz:-315},

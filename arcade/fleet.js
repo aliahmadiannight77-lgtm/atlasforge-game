@@ -1,6 +1,6 @@
 import {advance} from './movement.js';
 // The same ride interface drives the touch HUD and the keyboard.
-export function createFleet(T,parent,scenes,sea,blocked,displays=[]){
+export function createFleet(T,parent,scenes,sea,blocked,displays=[],rides){
  const vehicles=new Map();
  let active=null;
  function add(id,label,x,size,asset,z=550){
@@ -82,10 +82,11 @@ export function createFleet(T,parent,scenes,sea,blocked,displays=[]){
   v.lamps.material.emissive.set(v.motion?0xff8028:0x990000);return pose(v)
  }
  return {lift:sea.lift,occupied,blocked,
-  near(x,z){for(const v of vehicles.values())if(Math.hypot(x-v.x,z-v.z)<v.r+2.8)return v.id;return sea.near(x,z)},
-  board(id){active=vehicles.get(id);return active?pose(active):sea.board(id)},
-  toggle(id){if(!active)return sea.toggle(id);active.warning="";active.motion=!active.motion;return sync(active)},
+  near(x,z){if(rides?.near(x,z))return 'skywheel';for(const v of vehicles.values())if(Math.hypot(x-v.x,z-v.z)<v.r+2.8)return v.id;return sea.near(x,z)},
+  board(id){if(id==='skywheel')return rides.board();active=vehicles.get(id);return active?pose(active):sea.board(id)},
+  toggle(id){if(id==='skywheel')return rides.toggle();if(!active)return sea.toggle(id);active.warning="";active.motion=!active.motion;return sync(active)},
   step(id,f,s,dt){
+   if(id==='skywheel')return rides.step();
    if(!active)return sea.step(id,f,s,dt);
    const v=active;
    const d=advance(v,this,f,s,dt);
@@ -94,6 +95,7 @@ export function createFleet(T,parent,scenes,sea,blocked,displays=[]){
    return sync(v)
   },
   exit(id,force){
+   if(id==='skywheel')return rides.exit();
    if(!active)return sea.exit(id,force);
    const v=active;
    if(force){Object.assign(v,{x:v.home,z:v.homeZ,speed:0,bank:0,pitch:0,warning:"",y:.1,yaw:0,motion:false});sync(v);active=null;return null}
