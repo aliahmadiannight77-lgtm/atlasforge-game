@@ -10,6 +10,8 @@ mkdir -p "$dest"
 dest="$(cd "$dest" && pwd)"
 cp "$src/electron/"{package.json,package-lock.json,*.cjs,prism.png,prism.ico,desktop-version.txt} "$build/"
 cp -a "$repo/arcade" "$build/arcade"
+# The online manifest includes the installer hash and must stay external.
+rm -f "$build/arcade/release.json"
 cd "$build"
 ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci --ignore-scripts --no-audit --no-fund
 node host-test.cjs

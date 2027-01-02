@@ -1,11 +1,11 @@
 {
-  "version": "1.0.3",
+  "version": "1.0.4",
   "web": {
     "url": "https://atlasforge-game.codebox-lab.workers.dev/"
   },
   "windows": {
-    "url": "https://github.com/aliahmadiannight77-lgtm/atlasforge-game/releases/download/v1.0.3/AtlasForge-Prism-Windows-x64.exe",
-    "sha256": "d800e5d55e4c40ff384af06fbd42d0a6dc6468996ec080e28b26785148bc961f"
+    "url": "https://github.com/aliahmadiannight77-lgtm/atlasforge-game/releases/download/v1.0.4/AtlasForge-Prism-Windows-x64.exe",
+    "sha256": "8eb413b21290e2b07c2f3916027e963955ee3827edf009238109af7080dd16b9"
   },
   "android": null,
   "androidStatus": "1.0.3 APK pending original signing key recovery; latest signed Android release remains 1.0.2."
