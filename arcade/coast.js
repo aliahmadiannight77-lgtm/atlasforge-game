@@ -34,7 +34,7 @@ export function createCoast(T,sharedModels) {
    void main(){
     vec2 p=wp.xz;
     if(p.x> -1066. && p.x<174. && p.y> -880. && p.y<630.)discard;
-    if(p.x>490. && p.x<1990. && p.y>1120. && p.y<1740.)discard;
+    if(p.x> -600. && p.x<1990. && p.y>1120. && p.y<1740.)discard;
     float dist=length(cameraPosition-wp);
     float n=noise(p*.053+vec2(time*.028,-time*.017));
     float broad=noise(p*.011+vec2(n*1.4,-n*1.1));

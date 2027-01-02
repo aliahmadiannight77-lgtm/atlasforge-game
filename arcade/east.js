@@ -70,7 +70,7 @@ export function createEast(T,{outdoors,box,slab,batchBox,mat,glow,panel,roadLamp
  building('industry',1600,750,75,'03   DELTA   /   COMBINED CYCLE');
  building('civic',1730,755,43,'VISITORS');
  for(const [i,role] of ['terminal','hospital','civic','parking','residence','residence','hotel','warehouse'].entries()){
-  building(role,[1050,1200,1290,1350,1460,1530,1600,1730][i],964,52,['AIRPORT','HOSPITAL','FIRE & RESCUE','TRAM','GARDENS','VILLAS','MARKET','RAIL STATION'][i])
+  building(role,[1050,1200,1290,1350,1460,1530,1600,1730][i],964,52,['AIRPORT SHUTTLE','HOSPITAL','FIRE & RESCUE','TRAM','GARDENS','VILLAS','MARKET','RAIL STATION'][i])
  }
  for(let i=0;i<18;i++)tile(1560,.3,1052+i*3,144,.8,1.9,i%2?0x819645:0xba9e50);
  for(let i=0;i<240;i++){

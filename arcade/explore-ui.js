@@ -237,7 +237,8 @@ export function createExploreUI(config={}){
   // Road ribbon layer: only generalized visitor connections.
   for(const [,,,z] of parks)path([[1375,z-190],[1705,z-190],[1705,z+190],[1375,z+190]],'#759161','#b6c79e');
   const route=(pts)=>{sc.lineCap='round';sc.lineJoin='round';path(pts,null,'#dae0c499',2.7);path(pts,null,'#39484d',1.6)};
-  path([[490,1120],[1990,1120],[1990,1740],[490,1740]],'#63895e','#aac58e');route([[520,1170],[1960,1170]]);route([[1400,1060],[1400,1170]]);
+  path([[-600,1120],[1990,1120],[1990,1740],[-600,1740]],'#63895e','#aac58e');route([[-240,1170],[1960,1170]]);route([[1400,1060],[1400,1170]]);
+  route([[0,1170],[0,1280]]);path([[-530,1550],[530,1550],[530,1610],[-530,1610]],"#39484d");
   for(const x of [775,1340,1800])route([[x,1170],[x,1650]]);
   route([[1670,590],[1670,-690]]);
   for(const [,,,z] of parks)route([[1670,z+112],[1440,z+112]]);

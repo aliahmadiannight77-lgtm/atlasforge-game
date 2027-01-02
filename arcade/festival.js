@@ -1,14 +1,16 @@
+import {buildAirport} from './airport.js';
 import {buildFair} from './funfair.js';
 import {buildZoo} from './zoo.js';
 import {buildArena} from './arena.js';
 
 export const destinations={
+ airport:{label:'فرودگاه مسافربری شهر',x:0,z:1262,yaw:0,mark:'فرودگاه شهری',icon:'✈'},
  fair:{label:'شهربازی شفق',x:775,z:1559,mark:'شهربازی',icon:'★'},
  zoo:{label:'باغ وحش دشت سبز',x:1340,z:1652,mark:'باغ‌وحش',icon:'◆'},
  arena:{label:'استادیوم فوتبال پریزم',x:1800,z:1554,mark:'استادیوم',icon:'⚽'}
 };
 export function festivalLand(x,z,r=0){
- return x>=490-r&&x<=1990+r&&z>=1120-r&&z<=1740+r
+ return x>=-600-r&&x<=1990+r&&z>=1120-r&&z<=1740+r
 }
 export function createFestival(T,outdoors,colliders,panel,meadowMap){
  const sections=[],lighting=new T.MeshBasicMaterial({color:0xffffff});
@@ -57,11 +59,11 @@ export function createFestival(T,outdoors,colliders,panel,meadowMap){
   return {T,root,group,box,ball,cyl,put,bar,block,tree,sign,lamp,path,rnd,animate:fn=>clock.push({fn,root})}
  }
  const road=section(0,0,3000);
- const base=new T.Mesh(new T.BoxGeometry(1500,.52,620),lawn);base.position.set(1240,-.26,1430);base.receiveShadow=true;outdoors.add(base);
- road.path(1240,1170,1440,18,0x46525b);
+ const base=new T.Mesh(new T.BoxGeometry(2590,.52,620),lawn);base.position.set(695,-.26,1430);base.receiveShadow=true;outdoors.add(base);
+ road.path(860,1170,2200,18,0x46525b);
  road.path(1400,1117,16,106,0x46525b,.043);
  road.path(1400,1063,16,6,0x46525b,.043);
- for(let x=528;x<1960;x+=12)road.path(x,1170,6,.22,0xffdb80,.08);
+ for(let x=-228;x<1960;x+=12)road.path(x,1170,6,.22,0xffdb80,.08);
  for(const x of [775,1340,1800]){
   road.path(x,1209,17,63,0x46525b);
   for(let i=-6;i<=6;i+=2)road.path(x+i,1178,1,5,0xf5edd7,.09);
@@ -77,6 +79,7 @@ export function createFestival(T,outdoors,colliders,panel,meadowMap){
  const rides=buildFair(section(775,1460,820));
  buildZoo(section(1340,1460,730));
  buildArena(section(1800,1460,700));
+ buildAirport(section(0,1300,1100));
  for(const {shape,parent,lit,layer,items} of batches.values()){
   const m=new T.InstancedMesh(shapes[shape],lit?lighting:layers[layer],items.length);
   items.forEach(([matrix,color],i)=>{m.setMatrixAt(i,matrix);m.setColorAt(i,new T.Color(color))});

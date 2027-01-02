@@ -31,7 +31,7 @@ export function createExplorer(T,camera,onZone){
  }
  const left=makeArm(-1),right=makeArm(1);
  const places={
-  ...Object.fromEntries(Object.entries(destinations).map(([id,d])=>[id,{label:d.label,p:[d.x,.08,d.z],yaw:Math.PI}])),
+  ...Object.fromEntries(Object.entries(destinations).map(([id,d])=>[id,{label:d.label,p:[d.x,.08,d.z],yaw:d.yaw??Math.PI}])),
   ...Object.fromEntries(parks.map(([id,label,name,z])=>[id,{label:label+' · '+name,p:[1540,.1,z+119],yaw:Math.PI}])),
   park:{label:'پارک ساحلی',p:[1052,.08,546],yaw:Math.PI/2},
   yard:{label:'محوطه خودروهای نورث‌ویند',p:[-470,0,-338],yaw:Math.PI},
