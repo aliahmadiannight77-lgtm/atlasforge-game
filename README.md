@@ -1,17 +1,18 @@
 # OPERATION PRISM · AtlasForge Game
 
-**Version 1.0.3 — fictional world and scenic exploration update.** A fictional three-dimensional
+**Version 1.0.4 — fictional coastal exploration update.** A fictional three-dimensional
 world and arcade exploration game using original AtlasForge 3D visual models.
 
 - [Play in your browser](https://atlasforge-game.codebox-lab.workers.dev/)
-- [Windows 1.0.3 download](https://github.com/aliahmadiannight77-lgtm/atlasforge-game/releases/tag/v1.0.3)
-- [Android 1.0.2 (latest signed APK)](https://github.com/aliahmadiannight77-lgtm/atlasforge-game/releases/tag/v1.0.2). Android 1.0.3 has not been published; the original signing key is required for compatible updates.
+- [Windows 1.0.4 download](https://github.com/aliahmadiannight77-lgtm/atlasforge-game/releases/tag/v1.0.4)
+- [Android 1.0.2 (latest signed APK)](https://github.com/aliahmadiannight77-lgtm/atlasforge-game/releases/tag/v1.0.2). Android 1.0.4 has not been published; the original signing key is required for compatible updates.
 - [Visual asset library and documentation](https://atlasforge-3d.codebox-lab.workers.dev/)
 
 ## Features
 - First-person exploration with city, forests, mountains, a suspension bridge,
   large bay, two harbors, a fictional airfield exhibit and underground art gallery.
 - Continuous bridge ramps, connected streets, road curbs and traffic signs, mixed woodland, walkable public waterfront and a scenic road tunnel.
+- North Prism seaside district, animated ocean swell, and pedestrian/car recovery after immersion.
 - Fictional scenic rides aboard visual ship exhibits: E interaction, M movement toggle, low rear chase camera, independent full orbit, zoom and return marker. Decorative wake fades when motion stops.
 - Three additional static museum display pavilions with original AtlasForge Dune, Arden and Boreal artwork.
 - Civilian pedestrians, decorative vehicle traffic, weather and a 36-minute automatic time-of-day cycle,
